@@ -14,14 +14,12 @@ import {
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentTenant } from '../common/decorators/current-tenant.decorator.js';
-import { TenantSwagger } from '../common/decorators/tenant-swagger.decorator.js';
 import type { Tenant } from '../generated/prisma/client.js';
 import { CreateAdoptionRequestDto } from './dto/create-adoption-request.dto.js';
 import { ListPublicAnimalsQueryDto } from './dto/list-public-animals-query.dto.js';
 import { PublicService } from './public.service.js';
 
 @ApiTags('public')
-@TenantSwagger()
 @ApiNotFoundResponse({ description: 'Tenant não encontrado' })
 @Controller('public')
 export class PublicController {

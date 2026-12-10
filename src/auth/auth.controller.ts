@@ -6,14 +6,12 @@ import {
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { TenantSwagger } from '../common/decorators/tenant-swagger.decorator.js';
 import type { TenantRequest } from '../common/types/request.types.js';
 import { AuthService } from './auth.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 
 @ApiTags('auth')
-@TenantSwagger()
 @Controller('auth')
 export class AuthController {
   constructor(private readonly authService: AuthService) {}

@@ -8,6 +8,7 @@ import { isKnownPrismaError } from '../prisma/prisma-errors.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
+import { LoginThrottleService } from './login-throttle.service.js';
 import { PasswordService } from './password.service.js';
 import { TokenService } from './token.service.js';
 
@@ -25,6 +26,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordService,
     private readonly tokens: TokenService,
+    private readonly throttle: LoginThrottleService,
   ) {}
 
   async register(tenantId: string, dto: RegisterDto) {
@@ -36,7 +38,7 @@ export class AuthService {
           cpf: dto.cpf,
           name: dto.name,
           role: dto.role ?? Role.MEMBER,
-          password: this.passwords.hash(dto.password),
+          password: await this.passwords.hash(dto.password),
         },
       });
       return this.toAuthResponse(user);
@@ -53,15 +55,29 @@ export class AuthService {
   }
 
   async login(tenantId: string, dto: LoginDto) {
+    const throttleKey = `${tenantId}:${dto.email.toLowerCase()}`;
+    this.throttle.assertNotBlocked(throttleKey);
     const user = await this.prisma.user.findFirst({
       where: { tenantId, email: dto.email },
     });
     if (
       !user ||
       !user.active ||
-      !this.passwords.verify(dto.password, user.password)
+      !(await this.passwords.verify(dto.password, user.password))
     ) {
+      this.throttle.registerFailure(throttleKey);
       throw new UnauthorizedException('Credenciais inválidas');
+    }
+    this.throttle.registerSuccess(throttleKey);
+    if (this.passwords.needsRehash(user.password)) {
+      try {
+        await this.prisma.user.update({
+          where: { id: user.id },
+          data: { password: await this.passwords.hash(dto.password) },
+        });
+      } catch {
+        // Rehash oportunístico: mantém o hash antigo para o próximo login.
+      }
     }
     return this.toAuthResponse(user);
   }

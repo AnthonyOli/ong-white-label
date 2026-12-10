@@ -115,6 +115,43 @@ Etapas da migração do Vitest para o Jest, na branch `feat/testes-jest`:
 - [x] Remover Vitest, `@vitest/coverage-v8`, `vite` e os `vitest.config*.ts`; apontar os scripts `test*` para o Jest e validar build, lint, testes e e2e verdes.
 - [ ] (Opcional, backlog separado) Adicionar testes e2e HTTP de guards (401/403), tenant não encontrado e validação de entrada (400).
 
+## Segurança — hash de senhas
+
+Correção do hash de senhas de usuários, na branch `feat/password-hash-hardening` (empilhada no PR do marco Swagger):
+
+- [x] Trocar o `scryptSync` com padrões implícitos do Node por scrypt assíncrono com parâmetros explícitos (N=131072, r=8, p=1, mínimo do OWASP) gravados no formato `scrypt$<N>$<r>$<p>$<salt>$<hash>`.
+- [x] Manter a verificação dos hashes legados (`scrypt$<salt>$<hash>`, N=16384) e refazer o hash com os parâmetros atuais no login (`needsRehash` + update oportunístico no `AuthService`).
+- [x] Limitar tentativas de login: 5 falhas por tenant+e-mail a cada 15 minutos bloqueiam com 429 (`LoginThrottleService`, em memória por instância).
+- [x] Exigir senha mínima de 8 caracteres no registro e na criação de usuários; o login não exige mínimo, para senhas antigas continuarem entrando e serem migradas no rehash.
+- [x] Cobrir formato novo/legado, `needsRehash`, throttle (limite, limpeza no sucesso e expiração da janela) e rehash/bloqueio no login com testes unitários; `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` verdes.
+
+## Banco — IDs em UUID v7
+
+Troca dos IDs de todas as tabelas de UUID v4 para UUID v7 (ordenável no tempo), na branch `feat/uuidv7-ids`:
+
+- [x] Trocar `@default(uuid())` por `@default(uuid(7))` nos `id` de `Tenant`, `User`, `Animals`, `FosterHome`, `AdoptionRequest`, `Sponsor`, `Campaign` e `Donation` no `schema.prisma`.
+- [x] Confirmar com `prisma migrate diff` que a troca é só no cliente (colunas TEXT sem default no banco): diff vazio, nenhuma migration SQL nova.
+- [x] Regenerar o client (`prisma generate`; `src/generated/` é gitignored e sai no postinstall) e comprovar geração real contra o banco local: insert de tenant de sonda gerou id com nibble de versão 7 e variante RFC 4122, com a linha removida em seguida.
+- [x] Validar `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
+
+## Banco — seed com Faker
+
+Seeders para todas as tabelas com `@faker-js/faker`, na branch `feat/seed-faker`:
+
+- [x] Criar `prisma/seed.ts` (rodado com `tsx`, novo devDependency junto do Faker) cobrindo as oito tabelas: 2 ONGs com grafo completo por ONG — 1 ADMIN + 2 usuários, 2 lares, 6 animais (3 disponíveis, 2 em lar, 1 adotado), pedidos de adoção coerentes (aprovado para o adotado, pendentes para disponíveis), 3 patrocinadores, 2 campanhas (ativa e finalizada) e 6 doações.
+- [x] Usar o `PasswordService` real para o hash da senha demo conhecida (`senha12345`, impressa com o e-mail ADMIN de cada ONG) e gerar CPF com dígitos verificadores válidos, já que o Faker não tem gerador de CPF.
+- [x] Tornar o seed idempotente: semente fixa do Faker (`faker.seed`) para slugs estáveis e remoção prévia das ONGs do seed por slug (cascade limpa o grafo) antes de recriar; o seed falha se alguma tabela terminar vazia.
+- [x] Ligar `npm run seed` e `migrations.seed` no `prisma7.config.ts` (valido também via `npx prisma db seed`), executar três vezes contra o banco local com contagens estáveis (2/6/12/4/6/6/4/12 por tabela) e manter build, lint, testes e e2e verdes.
+
+## Tenant — apenas subdomínio
+
+O tenant passa a ser resolvido somente pelo subdomínio da URL, na branch `feat/tenant-subdominio` (substitui os fallbacks de header, query e `DEFAULT_TENANT_SLUG` registrados antes):
+
+- [x] Simplificar o `TenantMiddleware`/`extractTenantSlug` para ler só o primeiro rótulo do host (`extractTenantSlug(hostname)`), ignorando hosts locais e `www`; desenvolvimento local exige `<slug>.localhost` via `/etc/hosts` ou `curl --resolve`.
+- [x] Corrigir bug pré-existente exposto pela prova real: no mount wildcard do Express 5 o `req.path` chega stripado (`/`) e a isenção da raiz liberava tudo sem resolver tenant (controllers recebiam tenant `undefined`); a isenção agora usa o pathname de `req.originalUrl`.
+- [x] Remover o decorator `TenantSwagger` (header `x-tenant-slug` e query `tenant`) dos controllers e do código; descrição e servidor do OpenAPI (`http://{slug}.localhost:<porta>`) passam a indicar o subdomínio, e o log do seed imprime a URL por subdomínio.
+- [x] Cobrir com testes: `extractTenantSlug` só por host, e2e novo de tenant (subdomínio resolve e cai no guard com 401, localhost com header/query dá 404, subdomínio inexistente dá 404, rotas isentas intactas) e prova real contra o banco local (subdomínio 200 com perfil da ONG semeada, localhost+header 404); build, lint, 87 unitários e 15 e2e verdes.
+
 ## Fora do escopo por enquanto
 
 - [ ] Pagamento online, Pix automático e cobrança recorrente.
@@ -134,3 +171,8 @@ Etapas da migração do Vitest para o Jest, na branch `feat/testes-jest`:
 - 2026-12: Migração para Jest concluída — suíte unitária (72 testes em 21 arquivos) e e2e rodando no Jest 30 em modo ESM com ts-jest, cobertura v8 equivalente ao baseline do Vitest (60,9% de statements contra 61,84%), Vitest removido; o e2e com mock de PrismaService expôs e corrigiu a falta de exportação de `TenantService` no `TenantModule`.
 - 2026-12: Criado o marco de documentação Swagger/OpenAPI neste arquivo (17 tasks ainda não implementadas): setup com `@nestjs/swagger`, UI, anotação de controllers/DTOs, isenção do `TenantMiddleware` e endpoint de download do documento para importar como collection em clientes HTTP como o Postman.
 - 2026-12: Marco de documentação concluído (exceto a importação real no Postman, pendente de teste manual): `@nestjs/swagger` 12.1.3 com ponto único em `src/swagger.ts`, UI em `/api/docs`, download OpenAPI 3 em `/api/docs/download`, controllers e DTOs anotados com bearer apenas nas rotas protegidas, tenant documentado por header/query e desligamento por `SWAGGER_ENABLED` fora de desenvolvimento; `npm run build`, `npm run lint`, `npm test` (79 testes) e `npm run test:e2e` (11 testes) verdes.
+- 2026-12: Hash de senhas reforçado na branch `feat/password-hash-hardening` — scrypt assíncrono com N=131072/r=8/p=1 gravados no hash, verificação do formato legado com rehash oportunístico no login, throttle de 5 falhas por tenant+e-mail em 15 minutos com 429, e senha mínima de 8 no cadastro/criação (login sem mínimo para migrar senhas antigas); `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
+- 2026-12: IDs de todas as tabelas trocados para UUID v7 na branch `feat/uuidv7-ids` — `@default(uuid(7))` nos oito modelos do `schema.prisma`, sem migration SQL (geração é do cliente Prisma e as colunas são TEXT sem default; `prisma migrate diff` vazio), com geração real comprovada contra o banco local; `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
+- 2026-12: Seeders com `@faker-js/faker` na branch `feat/seed-faker` — `prisma/seed.ts` via `tsx` (scripts `npm run seed` e `prisma db seed` ligados no `prisma7.config.ts`) populando as oito tabelas com duas ONGs de grafo completo e coerente, senha demo conhecida pelo `PasswordService` real, CPF com dígitos verificadores e reexecução idempotente por slug; executado três vezes contra o banco local com contagens estáveis e gates verdes.
+- 2026-12: Tenant resolvido apenas pelo subdomínio na branch `feat/tenant-subdominio` — removidos os fallbacks de header `x-tenant-slug`, query `?tenant=` e `DEFAULT_TENANT_SLUG` (middleware, decorator `TenantSwagger`, descrição/servidor do OpenAPI e log do seed), com correção do bug em que `req.path` stripado pelo mount wildcard do Express 5 fazia a isenção da raiz liberar todas as rotas sem tenant; prova real contra o banco local (subdomínio 200, localhost+header 404) e gates verdes (build, lint, 87 unitários, 15 e2e).
+- 2026-12: README atualizado na branch `feat/readme` a partir das seções concluídas deste arquivo — substituído o template padrão do Nest por setup completo (install, `.env`, migrate, seed), tenant apenas por subdomínio com acesso local via `/etc/hosts`/`curl --resolve`, autenticação e hash de senhas, as três frentes funcionais, Swagger/download para Postman com `SWAGGER_ENABLED`, banco com UUID v7, testes Jest/lint e variáveis de ambiente; comandos do README conferidos contra o `package.json`.

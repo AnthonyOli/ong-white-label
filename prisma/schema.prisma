@@ -13,7 +13,7 @@ datasource db {
 }
 
 model Tenant {
-  id          String   @id @default(uuid())
+  id          String   @id @default(uuid(7))
   slug        String   @unique
   name        String
   description String?
@@ -35,7 +35,7 @@ model Tenant {
 }
 
 model User {
-  id        String   @id @default(uuid())
+  id        String   @id @default(uuid(7))
   email     String
   password  String
   cpf       String
@@ -56,7 +56,7 @@ model User {
 }
 
 model Animals {
-  id           String        @id @default(uuid())
+  id           String        @id @default(uuid(7))
   name         String?
   description  String
   specie       Specie
@@ -65,10 +65,10 @@ model Animals {
   birthDate    DateTime?     @map("birth_date")
   personality  Personality[]
   status       AnimalStatus  @default(AVAILABLE)
-  vaccinated   Boolean        @default(false)
-  neutered     Boolean        @default(false)
-  healthNotes  String?        @map("health_notes")
-  photos       String[]       @default([])
+  vaccinated   Boolean       @default(false)
+  neutered     Boolean       @default(false)
+  healthNotes  String?       @map("health_notes")
+  photos       String[]      @default([])
 
   tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   fosterHome       FosterHome?       @relation(fields: [fosterHomeId], references: [id], onDelete: SetNull)
@@ -83,7 +83,7 @@ model Animals {
 }
 
 model FosterHome {
-  id            String  @id @default(uuid())
+  id            String  @id @default(uuid(7))
   name          String
   coordinates   String
   street        String
@@ -137,7 +137,7 @@ enum AnimalStatus {
 }
 
 model AdoptionRequest {
-  id             String         @id @default(uuid())
+  id             String         @id @default(uuid(7))
   tenantId       String         @map("tenant_id")
   animalId       String         @map("animal_id")
   requesterName  String         @map("requester_name")
@@ -163,7 +163,7 @@ enum AdoptionStatus {
 }
 
 model Sponsor {
-  id            String   @id @default(uuid())
+  id            String   @id @default(uuid(7))
   tenantId      String   @map("tenant_id")
   name          String
   email         String?
@@ -185,7 +185,7 @@ model Sponsor {
 }
 
 model Campaign {
-  id          String         @id @default(uuid())
+  id          String         @id @default(uuid(7))
   tenantId    String         @map("tenant_id")
   title       String
   description String
@@ -205,7 +205,7 @@ model Campaign {
 }
 
 model Donation {
-  id         String   @id @default(uuid())
+  id         String   @id @default(uuid(7))
   tenantId   String   @map("tenant_id")
   campaignId String   @map("campaign_id")
   sponsorId  String?  @map("sponsor_id")

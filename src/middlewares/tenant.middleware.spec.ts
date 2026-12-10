@@ -5,27 +5,26 @@ import {
 
 describe('extractTenantSlug', () => {
   it('uses the first host label as slug', () => {
-    expect(extractTenantSlug('ong1.example.com', undefined, undefined, undefined)).toBe('ong1');
+    expect(extractTenantSlug('ong1.example.com')).toBe('ong1');
   });
 
-  it('falls back to the x-tenant-slug header on localhost', () => {
-    expect(extractTenantSlug('localhost', 'ong2', undefined, undefined)).toBe('ong2');
+  it('uses a local subdomain label', () => {
+    expect(extractTenantSlug('ong1.localhost')).toBe('ong1');
   });
 
-  it('falls back to the tenant query param on localhost', () => {
-    expect(extractTenantSlug('localhost', undefined, 'ong3', undefined)).toBe('ong3');
+  it('returns null on local hosts', () => {
+    expect(extractTenantSlug('localhost')).toBeNull();
+    expect(extractTenantSlug('127.0.0.1')).toBeNull();
+    expect(extractTenantSlug('::1')).toBeNull();
   });
 
-  it('falls back to DEFAULT_TENANT_SLUG on 127.0.0.1', () => {
-    expect(extractTenantSlug('127.0.0.1', undefined, undefined, 'ong4')).toBe('ong4');
+  it('returns null for the www label', () => {
+    expect(extractTenantSlug('www.example.com')).toBeNull();
   });
 
-  it('ignores the www label and uses the header', () => {
-    expect(extractTenantSlug('www.example.com', 'ong5', undefined, undefined)).toBe('ong5');
-  });
-
-  it('returns null when nothing resolves a slug', () => {
-    expect(extractTenantSlug('localhost', undefined, undefined, undefined)).toBeNull();
+  it('returns null when there is no host', () => {
+    expect(extractTenantSlug(undefined)).toBeNull();
+    expect(extractTenantSlug('')).toBeNull();
   });
 });
 

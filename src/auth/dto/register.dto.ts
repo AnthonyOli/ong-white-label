@@ -15,9 +15,9 @@ export class RegisterDto {
   @IsEmail()
   email: string;
 
-  @ApiProperty({ format: 'password', minLength: 6 })
+  @ApiProperty({ format: 'password', minLength: 8 })
   @IsString()
-  @MinLength(6)
+  @MinLength(8)
   password: string;
 
   @ApiProperty({ description: 'CPF com 11 dígitos (pontuação é ignorada)' })
