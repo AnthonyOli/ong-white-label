@@ -75,7 +75,8 @@ Senhas: hash scrypt assíncrono com parâmetros explícitos gravados no hash (N=
 
 ### Gestão interna (autenticada, por ONG)
 
-- CRUD de animais com isolamento por tenant, status (`AVAILABLE`, `ADOPTED`, `IN_FOSTER`), espécie e personalidades, dados de saúde simples (vacina, castração, observações) e fotos por URLs cadastradas pela equipe.
+- CRUD de animais com isolamento por tenant, status (`AVAILABLE`, `ADOPTED`, `IN_FOSTER`), espécie e personalidades, dados de saúde simples (vacina, castração, observações) e fotos por URLs.
+- Fotos no bucket S3 por URL pré-assinada: `POST /animals/:id/photos/presign` retorna `key`, `uploadUrl` e `publicUrl`; o cliente faz PUT com o mesmo `Content-Type` e confirma adicionando a URL pública em `photos` via `PATCH /animals/:id`. Remoção em `DELETE /animals/:id/photos` (apaga do S3 e da lista).
 - Vínculo do animal ao lar temporário e ao responsável; CRUD de lares temporários.
 - Gestão de usuários da ONG (somente ADMIN) e painel com contagens por status e espécie (`GET /animals/dashboard`).
 
@@ -121,6 +122,8 @@ npm run build       # nest build
 | Variável           | Obrigatória | Descrição                                                                 |
 | ------------------ | ----------- | ------------------------------------------------------------------------- |
 | `DATABASE_URL`     | Sim         | Conexão PostgreSQL usada pelo Prisma e pelo seed.                         |
+| `S3_BUCKET`        | Sim p/ fotos | Nome do bucket S3 das fotos dos animais.                                 |
+| `S3_REGION`        | Sim p/ fotos | Região do bucket (aceita `AWS_REGION`); credenciais pela cadeia padrão da AWS. |
 | `PORT`             | Não         | Porta da aplicação (padrão: `3000`).                                      |
 | `SWAGGER_ENABLED`  | Não         | `true`/`false` para forçar a documentação; sem ela, aberta fora de produção e desligada em produção. |
 
