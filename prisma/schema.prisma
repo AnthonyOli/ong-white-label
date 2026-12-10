@@ -5,7 +5,7 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -13,24 +13,32 @@ datasource db {
 }
 
 model Tenant {
-  id        String   @id @default(uuid())
-  slug      String   @unique
-  name      String
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  description String?
+  whatsapp    String?
+  email       String?
+  pixKey      String?  @map("pix_key")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
-  users       User[]
-  animals     Animals[]
-  fosterHomes FosterHome[]
+  users            User[]
+  animals          Animals[]
+  fosterHomes      FosterHome[]
+  adoptionRequests AdoptionRequest[]
+  sponsors         Sponsor[]
+  campaigns        Campaign[]
+  donations        Donation[]
 
   @@map("tenant")
 }
 
 model User {
   id        String   @id @default(uuid())
-  email     String   @unique
+  email     String
   password  String
-  cpf       String   @unique
+  cpf       String
   name      String?
   role      Role     @default(MEMBER)
   active    Boolean  @default(true)
@@ -42,6 +50,7 @@ model User {
   fosterHomes FosterHome[]
 
   @@unique([tenantId, email])
+  @@unique([tenantId, cpf])
   @@index([tenantId])
   @@map("users")
 }
@@ -55,12 +64,21 @@ model Animals {
   fosterHomeId String?       @map("foster_home_id")
   birthDate    DateTime?     @map("birth_date")
   personality  Personality[]
+  status       AnimalStatus  @default(AVAILABLE)
+  vaccinated   Boolean        @default(false)
+  neutered     Boolean        @default(false)
+  healthNotes  String?        @map("health_notes")
+  photos       String[]       @default([])
 
-  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  fosterHome FosterHome? @relation(fields: [fosterHomeId], references: [id], onDelete: SetNull)
-  createdAt  DateTime    @default(now()) @map("created_at")
-  updatedAt  DateTime    @updatedAt @map("updated_at")
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  fosterHome       FosterHome?       @relation(fields: [fosterHomeId], references: [id], onDelete: SetNull)
+  adoptionRequests AdoptionRequest[]
+  sponsors         Sponsor[]
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
 
+  @@index([tenantId, status])
+  @@index([tenantId, specie])
   @@map("animals")
 }
 
@@ -68,7 +86,7 @@ model FosterHome {
   id            String  @id @default(uuid())
   name          String
   coordinates   String
-  stree         String
+  street        String
   number        String
   state         String
   country       String
@@ -110,4 +128,103 @@ enum Specie {
 enum Role {
   ADMIN
   MEMBER
+}
+
+enum AnimalStatus {
+  AVAILABLE
+  ADOPTED
+  IN_FOSTER
+}
+
+model AdoptionRequest {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  animalId       String         @map("animal_id")
+  requesterName  String         @map("requester_name")
+  requesterPhone String         @map("requester_phone")
+  requesterEmail String?        @map("requester_email")
+  message        String?
+  status         AdoptionStatus @default(PENDING)
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  animal Animals @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([animalId])
+  @@map("adoption_requests")
+}
+
+enum AdoptionStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Sponsor {
+  id            String   @id @default(uuid())
+  tenantId      String   @map("tenant_id")
+  name          String
+  email         String?
+  phone         String?
+  monthlyAmount Decimal? @map("monthly_amount") @db.Decimal(10, 2)
+  animalId      String?  @map("animal_id")
+  showPublic    Boolean  @default(false) @map("show_public")
+  active        Boolean  @default(true)
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  animal    Animals?   @relation(fields: [animalId], references: [id], onDelete: SetNull)
+  donations Donation[]
+
+  @@index([tenantId, active])
+  @@map("sponsors")
+}
+
+model Campaign {
+  id          String         @id @default(uuid())
+  tenantId    String         @map("tenant_id")
+  title       String
+  description String
+  goal        Decimal        @db.Decimal(12, 2)
+  pixKey      String?        @map("pix_key")
+  status      CampaignStatus @default(ACTIVE)
+  startsAt    DateTime?      @map("starts_at")
+  endsAt      DateTime?      @map("ends_at")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  donations Donation[]
+
+  @@index([tenantId, status])
+  @@map("campaigns")
+}
+
+model Donation {
+  id         String   @id @default(uuid())
+  tenantId   String   @map("tenant_id")
+  campaignId String   @map("campaign_id")
+  sponsorId  String?  @map("sponsor_id")
+  donorName  String?  @map("donor_name")
+  amount     Decimal  @db.Decimal(12, 2)
+  receivedAt DateTime @default(now()) @map("received_at")
+  notes      String?
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  sponsor  Sponsor? @relation(fields: [sponsorId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId, campaignId])
+  @@map("donations")
+}
+
+enum CampaignStatus {
+  ACTIVE
+  FINISHED
 }

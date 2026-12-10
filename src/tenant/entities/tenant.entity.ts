@@ -1,1 +1,1 @@
-export class Tenant {}
+export type { Tenant } from '../../generated/prisma/client.js';

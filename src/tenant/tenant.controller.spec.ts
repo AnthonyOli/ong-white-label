@@ -1,6 +1,7 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { TenantController } from './tenant.controller.js';
 import { TenantService } from './tenant.service.js';
+import { jest } from '@jest/globals';
 
 describe('TenantController', () => {
   let controller: TenantController;
@@ -8,7 +9,18 @@ describe('TenantController', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       controllers: [TenantController],
-      providers: [TenantService],
+      providers: [
+        {
+          provide: TenantService,
+          useValue: {
+            create: jest.fn(),
+            findAll: jest.fn(),
+            findOne: jest.fn(),
+            update: jest.fn(),
+            remove: jest.fn(),
+          },
+        },
+      ],
     }).compile();
 
     controller = module.get<TenantController>(TenantController);

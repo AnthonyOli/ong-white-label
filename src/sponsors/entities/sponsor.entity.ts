@@ -1,1 +1,1 @@
-export class Sponsor {}
+export type { Sponsor } from '../../generated/prisma/client.js';
