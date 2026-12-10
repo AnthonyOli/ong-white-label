@@ -24,6 +24,11 @@ describe('AnimalsService', () => {
       count: jest.fn(),
       groupBy: jest.fn(),
     },
+    photo: {
+      create: jest.fn(),
+      findFirst: jest.fn(),
+      delete: jest.fn(),
+    },
     fosterHome: {
       findFirst: jest.fn(),
       count: jest.fn(),
@@ -137,11 +142,12 @@ describe('AnimalsService', () => {
     expect(dashboard.fosterHomes).toBe(1);
   });
 
-  it('presignPhoto returns key, upload and public URLs for the tenant animal', async () => {
+  it('presignPhoto creates a photo row and returns upload URLs', async () => {
     prismaMock.animals.findFirst.mockResolvedValue({ id: 'animal-1' });
     storageMock.buildPhotoKey.mockReturnValue('ong1/animals/animal-1/f.jpg');
     storageMock.presignPut.mockResolvedValue('https://s3/upload');
     storageMock.publicUrlFor.mockReturnValue('https://s3/public/f.jpg');
+    prismaMock.photo.create.mockResolvedValue({ id: 'photo-1' });
     const tenant = { id: 'tenant-1', slug: 'ong1' };
 
     const result = await service.presignPhoto(tenant, 'animal-1', 'image/jpeg');
@@ -156,7 +162,19 @@ describe('AnimalsService', () => {
       'animal-1',
       'image/jpeg',
     );
+    expect(prismaMock.photo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({
+          tenantId: 'tenant-1',
+          animalId: 'animal-1',
+          key: 'ong1/animals/animal-1/f.jpg',
+          url: 'https://s3/public/f.jpg',
+          contentType: 'image/jpeg',
+        }),
+      }),
+    );
     expect(result).toEqual({
+      id: 'photo-1',
       key: 'ong1/animals/animal-1/f.jpg',
       uploadUrl: 'https://s3/upload',
       publicUrl: 'https://s3/public/f.jpg',
@@ -173,13 +191,12 @@ describe('AnimalsService', () => {
     expect(storageMock.presignPut).not.toHaveBeenCalled();
   });
 
-  it('removePhoto deletes from S3 and drops only the removed URL', async () => {
-    prismaMock.animals.findFirst.mockResolvedValue({
-      id: 'animal-1',
-      photos: ['https://s3/public/keep.jpg', 'https://s3/public/drop.jpg'],
+  it('removePhoto deletes from S3 and drops the photo row', async () => {
+    prismaMock.animals.findFirst.mockResolvedValue({ id: 'animal-1' });
+    prismaMock.photo.findFirst.mockResolvedValue({
+      id: 'photo-1',
+      key: 'ong1/animals/animal-1/drop.jpg',
     });
-    prismaMock.animals.update.mockResolvedValue({ id: 'animal-1' });
-    storageMock.publicUrlFor.mockReturnValue('https://s3/public/drop.jpg');
     const tenant = { id: 'tenant-1', slug: 'ong1' };
 
     await service.removePhoto(
@@ -188,29 +205,31 @@ describe('AnimalsService', () => {
       'ong1/animals/animal-1/drop.jpg',
     );
 
+    expect(prismaMock.photo.findFirst).toHaveBeenCalledWith({
+      where: {
+        key: 'ong1/animals/animal-1/drop.jpg',
+        tenantId: 'tenant-1',
+        animalId: 'animal-1',
+      },
+    });
     expect(storageMock.deleteObject).toHaveBeenCalledWith(
       'ong1/animals/animal-1/drop.jpg',
     );
-    expect(prismaMock.animals.update).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: { id: 'animal-1' },
-        data: { photos: ['https://s3/public/keep.jpg'] },
-      }),
-    );
+    expect(prismaMock.photo.delete).toHaveBeenCalledWith({
+      where: { id: 'photo-1' },
+    });
   });
 
-  it('removePhoto rejects a key outside the animal prefix', async () => {
-    prismaMock.animals.findFirst.mockResolvedValue({
-      id: 'animal-1',
-      photos: [],
-    });
+  it('removePhoto rejects a key outside the animal', async () => {
+    prismaMock.animals.findFirst.mockResolvedValue({ id: 'animal-1' });
+    prismaMock.photo.findFirst.mockResolvedValue(null);
     const tenant = { id: 'tenant-1', slug: 'ong1' };
 
     await expect(
       service.removePhoto(tenant, 'animal-1', 'ong2/animals/other/f.jpg'),
     ).rejects.toThrow(BadRequestException);
     expect(storageMock.deleteObject).not.toHaveBeenCalled();
-    expect(prismaMock.animals.update).not.toHaveBeenCalled();
+    expect(prismaMock.photo.delete).not.toHaveBeenCalled();
   });
 
   it('removePhoto throws NotFound outside the tenant scope', async () => {
@@ -221,5 +240,27 @@ describe('AnimalsService', () => {
       service.removePhoto(tenant, 'animal-1', 'ong1/animals/animal-1/f.jpg'),
     ).rejects.toThrow(NotFoundException);
     expect(storageMock.deleteObject).not.toHaveBeenCalled();
+  });
+
+  it('removePhoto still drops the row when S3 already lost the object', async () => {
+    prismaMock.animals.findFirst.mockResolvedValue({ id: 'animal-1' });
+    prismaMock.photo.findFirst.mockResolvedValue({
+      id: 'photo-1',
+      key: 'ong1/animals/animal-1/drop.jpg',
+    });
+    storageMock.deleteObject.mockRejectedValue(
+      Object.assign(new Error('missing'), { name: 'NoSuchKey' }),
+    );
+    const tenant = { id: 'tenant-1', slug: 'ong1' };
+
+    await service.removePhoto(
+      tenant,
+      'animal-1',
+      'ong1/animals/animal-1/drop.jpg',
+    );
+
+    expect(prismaMock.photo.delete).toHaveBeenCalledWith({
+      where: { id: 'photo-1' },
+    });
   });
 });

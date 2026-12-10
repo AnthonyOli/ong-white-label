@@ -102,7 +102,7 @@ export class AnimalsController {
   @ApiOperation({
     summary: 'Gerar URL pré-assinada para envio de foto ao S3',
     description:
-      'Retorna a URL de PUT temporária e a URL pública final. Depois do PUT, o cliente adiciona a URL pública em photos via PATCH /animals/:id.',
+      'Cria a linha da foto e retorna a URL de PUT temporária. O cliente faz o PUT com o mesmo Content-Type e a foto já aparece em photos.',
   })
   @ApiBadRequestResponse({ description: 'Tipo de conteúdo não suportado' })
   @ApiNotFoundResponse({ description: 'Animal não encontrado nesta ONG' })
@@ -116,9 +116,9 @@ export class AnimalsController {
   }
 
   @ApiOperation({
-    summary: 'Remover foto do animal do S3 e da lista',
+    summary: 'Remover foto do animal do S3 e da tabela',
   })
-  @ApiBadRequestResponse({ description: 'Foto não pertence a este animal' })
+  @ApiBadRequestResponse({ description: 'Foto não encontrada para este animal' })
   @ApiNotFoundResponse({ description: 'Animal não encontrado nesta ONG' })
   @Delete(':id/photos')
   removePhoto(

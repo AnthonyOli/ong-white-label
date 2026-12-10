@@ -9,6 +9,7 @@ import type {
 } from '../generated/prisma/client.js';
 import {
   AnimalStatus,
+  PhotoOwnerType,
   Specie,
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -25,6 +26,7 @@ const animalInclude = {
       },
     },
   },
+  photos: { orderBy: { createdAt: 'asc' } },
 } satisfies Prisma.AnimalsInclude;
 
 @Injectable()
@@ -49,7 +51,6 @@ export class AnimalsService {
         vaccinated: dto.vaccinated,
         neutered: dto.neutered,
         healthNotes: dto.healthNotes,
-        photos: dto.photos,
       },
       include: animalInclude,
     });
@@ -109,7 +110,18 @@ export class AnimalsService {
       contentType,
     );
     const uploadUrl = await this.storage.presignPut(key, contentType);
-    return { key, uploadUrl, publicUrl: this.storage.publicUrlFor(key) };
+    const publicUrl = this.storage.publicUrlFor(key);
+    const photo = await this.prisma.photo.create({
+      data: {
+        tenantId: tenant.id,
+        ownerType: PhotoOwnerType.ANIMAL,
+        animalId,
+        key,
+        url: publicUrl,
+        contentType,
+      },
+    });
+    return { id: photo.id, key, uploadUrl, publicUrl };
   }
 
   async removePhoto(
@@ -117,17 +129,28 @@ export class AnimalsService {
     animalId: string,
     key: string,
   ) {
-    const animal = await this.findOne(tenant.id, animalId);
-    if (!key.startsWith(`${tenant.slug}/animals/${animalId}/`)) {
-      throw new BadRequestException('Foto não pertence a este animal');
-    }
-    await this.storage.deleteObject(key);
-    const publicUrl = this.storage.publicUrlFor(key);
-    return this.prisma.animals.update({
-      where: { id: animalId },
-      data: { photos: animal.photos.filter((photo) => photo !== publicUrl) },
-      include: animalInclude,
+    await this.findOne(tenant.id, animalId);
+    const photo = await this.prisma.photo.findFirst({
+      where: { key, tenantId: tenant.id, animalId },
     });
+    if (!photo) {
+      throw new BadRequestException('Foto não encontrada para este animal');
+    }
+    try {
+      await this.storage.deleteObject(key);
+    } catch (error) {
+      // S3 sem o objeto (legado ou já removido): segue apagando a linha.
+      if (
+        typeof error !== 'object' ||
+        error === null ||
+        !('name' in error) ||
+        (error as { name?: string }).name !== 'NoSuchKey'
+      ) {
+        throw error;
+      }
+    }
+    await this.prisma.photo.delete({ where: { id: photo.id } });
+    return this.findOne(tenant.id, animalId);
   }
 
   async getDashboard(tenantId: string) {

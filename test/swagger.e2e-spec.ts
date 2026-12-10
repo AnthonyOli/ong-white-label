@@ -115,7 +115,7 @@ describe('Swagger/OpenAPI (e2e)', () => {
     const update = doc.components?.schemas?.['UpdateAnimalDto'];
     expect(update?.properties?.['description']).toBeDefined();
     expect(update?.properties?.['specie']?.enum).toContain('CAT');
-    expect(update?.properties?.['photos']).toBeDefined();
+    expect(update?.properties?.['photos']).toBeUndefined();
   });
 
   it('todos os updates herdam as properties do create', async () => {
