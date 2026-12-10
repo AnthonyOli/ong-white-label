@@ -9,27 +9,28 @@ import {
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AnimalsService } from './animals.service.js';
+import { jest } from '@jest/globals';
 
 describe('AnimalsService', () => {
   let service: AnimalsService;
   const prismaMock = {
     animals: {
-      create: vi.fn(),
-      findMany: vi.fn(),
-      findFirst: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
-      count: vi.fn(),
-      groupBy: vi.fn(),
+      create: jest.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
+      count: jest.fn(),
+      groupBy: jest.fn(),
     },
     fosterHome: {
-      findFirst: vi.fn(),
-      count: vi.fn(),
+      findFirst: jest.fn(),
+      count: jest.fn(),
     },
   };
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AnimalsService,

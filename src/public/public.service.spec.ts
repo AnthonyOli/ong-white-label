@@ -9,19 +9,20 @@ import {
 import { CampaignsService } from '../campaigns/campaigns.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PublicService } from './public.service.js';
+import { jest } from '@jest/globals';
 
 describe('PublicService', () => {
   let service: PublicService;
   const prismaMock = {
     animals: {
-      findMany: vi.fn(),
-      findFirst: vi.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
     },
     adoptionRequest: {
-      create: vi.fn(),
+      create: jest.fn(),
     },
     sponsor: {
-      findMany: vi.fn(),
+      findMany: jest.fn(),
     },
   };
 
@@ -38,7 +39,7 @@ describe('PublicService', () => {
   } as Tenant;
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         PublicService,
@@ -46,8 +47,8 @@ describe('PublicService', () => {
         {
           provide: CampaignsService,
           useValue: {
-            listPublicCampaigns: vi.fn(),
-            getPublicAccountability: vi.fn(),
+            listPublicCampaigns: jest.fn(),
+            getPublicAccountability: jest.fn(),
           },
         },
       ],

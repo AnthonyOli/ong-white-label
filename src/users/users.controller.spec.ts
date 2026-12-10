@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { UsersController } from './users.controller.js';
 import { UsersService } from './users.service.js';
 import { TokenService } from '../auth/token.service.js';
+import { jest } from '@jest/globals';
 
 describe('UsersController', () => {
   let controller: UsersController;
@@ -14,11 +15,11 @@ describe('UsersController', () => {
         {
           provide: UsersService,
           useValue: {
-            create: vi.fn(),
-            findAll: vi.fn(),
-            findOne: vi.fn(),
-            update: vi.fn(),
-            remove: vi.fn(),
+            create: jest.fn(),
+            findAll: jest.fn(),
+            findOne: jest.fn(),
+            update: jest.fn(),
+            remove: jest.fn(),
           },
         },
       ],

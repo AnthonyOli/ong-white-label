@@ -5,19 +5,20 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthService } from './auth.service.js';
 import { PasswordService } from './password.service.js';
 import { TokenService } from './token.service.js';
+import { jest } from '@jest/globals';
 
 describe('AuthService', () => {
   let service: AuthService;
   const passwords = new PasswordService();
   const prismaMock = {
     user: {
-      create: vi.fn(),
-      findFirst: vi.fn(),
+      create: jest.fn(),
+      findFirst: jest.fn(),
     },
   };
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         AuthService,

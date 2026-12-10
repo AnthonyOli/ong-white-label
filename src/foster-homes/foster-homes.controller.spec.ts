@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { FosterHomesController } from './foster-homes.controller.js';
 import { FosterHomesService } from './foster-homes.service.js';
 import { TokenService } from '../auth/token.service.js';
+import { jest } from '@jest/globals';
 
 describe('FosterHomesController', () => {
   let controller: FosterHomesController;
@@ -14,11 +15,11 @@ describe('FosterHomesController', () => {
         {
           provide: FosterHomesService,
           useValue: {
-            create: vi.fn(),
-            findAll: vi.fn(),
-            findOne: vi.fn(),
-            update: vi.fn(),
-            remove: vi.fn(),
+            create: jest.fn(),
+            findAll: jest.fn(),
+            findOne: jest.fn(),
+            update: jest.fn(),
+            remove: jest.fn(),
           },
         },
       ],

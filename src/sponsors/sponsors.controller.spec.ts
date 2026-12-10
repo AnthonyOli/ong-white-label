@@ -2,6 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { TokenService } from '../auth/token.service.js';
 import { SponsorsController } from './sponsors.controller.js';
 import { SponsorsService } from './sponsors.service.js';
+import { jest } from '@jest/globals';
 
 describe('SponsorsController', () => {
   let controller: SponsorsController;
@@ -14,11 +15,11 @@ describe('SponsorsController', () => {
         {
           provide: SponsorsService,
           useValue: {
-            create: vi.fn(),
-            findAll: vi.fn(),
-            findOne: vi.fn(),
-            update: vi.fn(),
-            remove: vi.fn(),
+            create: jest.fn(),
+            findAll: jest.fn(),
+            findOne: jest.fn(),
+            update: jest.fn(),
+            remove: jest.fn(),
           },
         },
       ],

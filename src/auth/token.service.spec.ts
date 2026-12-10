@@ -1,5 +1,6 @@
 import { Role } from '../generated/prisma/enums.js';
 import { TokenService } from './token.service.js';
+import { jest } from '@jest/globals';
 
 describe('TokenService', () => {
   const service = new TokenService();
@@ -43,7 +44,7 @@ describe('TokenService', () => {
   });
 
   it('rejects an expired token', () => {
-    vi.useFakeTimers();
+    jest.useFakeTimers();
     try {
       const token = service.sign({
         sub: 'user-1',
@@ -51,11 +52,11 @@ describe('TokenService', () => {
         role: Role.MEMBER,
         tenantId: 'tenant-1',
       });
-      vi.setSystemTime(Date.now() + 8 * 24 * 60 * 60 * 1000);
+      jest.setSystemTime(Date.now() + 8 * 24 * 60 * 60 * 1000);
 
       expect(() => service.verify(token)).toThrow('Token expirado');
     } finally {
-      vi.useRealTimers();
+      jest.useRealTimers();
     }
   });
 });

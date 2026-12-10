@@ -6,24 +6,25 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { SponsorsService } from './sponsors.service.js';
+import { jest } from '@jest/globals';
 
 describe('SponsorsService', () => {
   let service: SponsorsService;
   const prismaMock = {
     sponsor: {
-      create: vi.fn(),
-      findMany: vi.fn(),
-      findFirst: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
+      create: jest.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
     },
     animals: {
-      findFirst: vi.fn(),
+      findFirst: jest.fn(),
     },
   };
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         SponsorsService,

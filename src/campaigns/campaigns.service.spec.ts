@@ -5,24 +5,25 @@ import type { Tenant } from '../generated/prisma/client.js';
 import { CampaignStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CampaignsService } from './campaigns.service.js';
+import { jest } from '@jest/globals';
 
 describe('CampaignsService', () => {
   let service: CampaignsService;
   const prismaMock = {
     campaign: {
-      create: vi.fn(),
-      findMany: vi.fn(),
-      findFirst: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
+      create: jest.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
     },
     donation: {
-      create: vi.fn(),
-      findMany: vi.fn(),
-      groupBy: vi.fn(),
+      create: jest.fn(),
+      findMany: jest.fn(),
+      groupBy: jest.fn(),
     },
     sponsor: {
-      findFirst: vi.fn(),
+      findFirst: jest.fn(),
     },
   };
 
@@ -42,7 +43,7 @@ describe('CampaignsService', () => {
   });
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         CampaignsService,

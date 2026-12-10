@@ -2,19 +2,20 @@ import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { FosterHomesService } from './foster-homes.service.js';
+import { jest } from '@jest/globals';
 
 describe('FosterHomesService', () => {
   let service: FosterHomesService;
   const prismaMock = {
     fosterHome: {
-      create: vi.fn(),
-      findMany: vi.fn(),
-      findFirst: vi.fn(),
-      update: vi.fn(),
-      delete: vi.fn(),
+      create: jest.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
+      delete: jest.fn(),
     },
     user: {
-      findFirst: vi.fn(),
+      findFirst: jest.fn(),
     },
   };
 
@@ -28,7 +29,7 @@ describe('FosterHomesService', () => {
   };
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
     const module: TestingModule = await Test.createTestingModule({
       providers: [
         FosterHomesService,

@@ -6,25 +6,26 @@ import {
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AdoptionsService } from './adoptions.service.js';
+import { jest } from '@jest/globals';
 
 describe('AdoptionsService', () => {
   let service: AdoptionsService;
   const prismaMock = {
     adoptionRequest: {
-      findMany: vi.fn(),
-      findFirst: vi.fn(),
-      update: vi.fn(),
+      findMany: jest.fn(),
+      findFirst: jest.fn(),
+      update: jest.fn(),
     },
     animals: {
-      update: vi.fn(),
+      update: jest.fn(),
     },
-    $transaction: vi.fn(
+    $transaction: jest.fn(
       async (operations: Promise<unknown>[]) => Promise.all(operations),
     ),
   };
 
   beforeEach(async () => {
-    vi.clearAllMocks();
+    jest.clearAllMocks();
     prismaMock.$transaction.mockImplementation(
       async (operations: Promise<unknown>[]) => Promise.all(operations),
     );
