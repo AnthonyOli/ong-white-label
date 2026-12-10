@@ -239,7 +239,7 @@ enum PhotoOwnerType {
 model Photo {
   id          String         @id @default(uuid(7))
   tenantId    String         @map("tenant_id")
-  ownerType   PhotoOwnerType @default(ANIMAL) @map("owner_type")
+  type        PhotoOwnerType @default(ANIMAL)
   animalId    String?        @map("animal_id")
   key         String         @unique
   url         String
@@ -250,7 +250,7 @@ model Photo {
   tenant Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   animal Animals? @relation(fields: [animalId], references: [id], onDelete: Cascade)
 
-  @@index([tenantId, ownerType])
+  @@index([tenantId, type])
   @@index([animalId])
   @@map("photos")
 }

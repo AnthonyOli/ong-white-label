@@ -114,7 +114,7 @@ export class AnimalsService {
     const photo = await this.prisma.photo.create({
       data: {
         tenantId: tenant.id,
-        ownerType: PhotoOwnerType.ANIMAL,
+        type: PhotoOwnerType.ANIMAL,
         animalId,
         key,
         url: publicUrl,

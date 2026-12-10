@@ -196,7 +196,7 @@ async function seedTenant(
         prisma.photo.create({
           data: {
             tenantId: tenant.id,
-            ownerType: PhotoOwnerType.ANIMAL,
+            type: PhotoOwnerType.ANIMAL,
             animalId: animal.id,
             key: `seed/${tenant.slug}/animals/${animal.id}/${index}.jpg`,
             url,
