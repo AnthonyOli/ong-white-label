@@ -68,13 +68,23 @@ export function createOpenApiConfig(): Omit<OpenAPIObject, 'paths'> {
     .setTitle(name)
     .setDescription(
       'API da plataforma ONG White Label. Cada ONG é isolada por tenant, ' +
-        'resolvido pelo subdomínio (`<slug>.dominio`), pelo header ' +
-        '`x-tenant-slug` ou pela query `?tenant=` em desenvolvimento. ' +
-        'Baixe este documento em GET /api/docs/download e importe no ' +
-        'Postman (Import → OpenAPI) ou em outro cliente HTTP.',
+        'resolvido apenas pelo subdomínio da URL (`<slug>.dominio`). Em ' +
+        'desenvolvimento local, acesse a API por ' +
+        `\`http://<slug>.localhost:${port}\` (entrada em /etc/hosts ou ` +
+        'curl --resolve). Baixe este documento em GET /api/docs/download ' +
+        'e importe no Postman (Import → OpenAPI) ou em outro cliente HTTP.',
     )
     .setVersion(version)
-    .addServer(`http://localhost:${port}`, 'Desenvolvimento local')
+    .addServer(
+      `http://{slug}.localhost:${port}`,
+      'Desenvolvimento local por subdomínio',
+      {
+        slug: {
+          default: 'minha-ong',
+          description: 'Slug da ONG (subdomínio)',
+        },
+      },
+    )
     .addBearerAuth(
       {
         type: 'http',

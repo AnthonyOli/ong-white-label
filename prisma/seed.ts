@@ -325,7 +325,7 @@ async function main(): Promise<void> {
     for (const { slug, adminEmail } of seeded) {
       console.log(
         `ONG ${slug}: login ADMIN ${adminEmail} / senha ${DEMO_PASSWORD} ` +
-          `(header x-tenant-slug: ${slug})`,
+          `(acesse por http://${slug}.localhost:3000)`,
       );
     }
   } finally {

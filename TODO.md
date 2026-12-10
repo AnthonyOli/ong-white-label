@@ -143,6 +143,15 @@ Seeders para todas as tabelas com `@faker-js/faker`, na branch `feat/seed-faker`
 - [x] Tornar o seed idempotente: semente fixa do Faker (`faker.seed`) para slugs estáveis e remoção prévia das ONGs do seed por slug (cascade limpa o grafo) antes de recriar; o seed falha se alguma tabela terminar vazia.
 - [x] Ligar `npm run seed` e `migrations.seed` no `prisma7.config.ts` (valido também via `npx prisma db seed`), executar três vezes contra o banco local com contagens estáveis (2/6/12/4/6/6/4/12 por tabela) e manter build, lint, testes e e2e verdes.
 
+## Tenant — apenas subdomínio
+
+O tenant passa a ser resolvido somente pelo subdomínio da URL, na branch `feat/tenant-subdominio` (substitui os fallbacks de header, query e `DEFAULT_TENANT_SLUG` registrados antes):
+
+- [x] Simplificar o `TenantMiddleware`/`extractTenantSlug` para ler só o primeiro rótulo do host (`extractTenantSlug(hostname)`), ignorando hosts locais e `www`; desenvolvimento local exige `<slug>.localhost` via `/etc/hosts` ou `curl --resolve`.
+- [x] Corrigir bug pré-existente exposto pela prova real: no mount wildcard do Express 5 o `req.path` chega stripado (`/`) e a isenção da raiz liberava tudo sem resolver tenant (controllers recebiam tenant `undefined`); a isenção agora usa o pathname de `req.originalUrl`.
+- [x] Remover o decorator `TenantSwagger` (header `x-tenant-slug` e query `tenant`) dos controllers e do código; descrição e servidor do OpenAPI (`http://{slug}.localhost:<porta>`) passam a indicar o subdomínio, e o log do seed imprime a URL por subdomínio.
+- [x] Cobrir com testes: `extractTenantSlug` só por host, e2e novo de tenant (subdomínio resolve e cai no guard com 401, localhost com header/query dá 404, subdomínio inexistente dá 404, rotas isentas intactas) e prova real contra o banco local (subdomínio 200 com perfil da ONG semeada, localhost+header 404); build, lint, 87 unitários e 15 e2e verdes.
+
 ## Fora do escopo por enquanto
 
 - [ ] Pagamento online, Pix automático e cobrança recorrente.
@@ -165,3 +174,4 @@ Seeders para todas as tabelas com `@faker-js/faker`, na branch `feat/seed-faker`
 - 2026-12: Hash de senhas reforçado na branch `feat/password-hash-hardening` — scrypt assíncrono com N=131072/r=8/p=1 gravados no hash, verificação do formato legado com rehash oportunístico no login, throttle de 5 falhas por tenant+e-mail em 15 minutos com 429, e senha mínima de 8 no cadastro/criação (login sem mínimo para migrar senhas antigas); `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
 - 2026-12: IDs de todas as tabelas trocados para UUID v7 na branch `feat/uuidv7-ids` — `@default(uuid(7))` nos oito modelos do `schema.prisma`, sem migration SQL (geração é do cliente Prisma e as colunas são TEXT sem default; `prisma migrate diff` vazio), com geração real comprovada contra o banco local; `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
 - 2026-12: Seeders com `@faker-js/faker` na branch `feat/seed-faker` — `prisma/seed.ts` via `tsx` (scripts `npm run seed` e `prisma db seed` ligados no `prisma7.config.ts`) populando as oito tabelas com duas ONGs de grafo completo e coerente, senha demo conhecida pelo `PasswordService` real, CPF com dígitos verificadores e reexecução idempotente por slug; executado três vezes contra o banco local com contagens estáveis e gates verdes.
+- 2026-12: Tenant resolvido apenas pelo subdomínio na branch `feat/tenant-subdominio` — removidos os fallbacks de header `x-tenant-slug`, query `?tenant=` e `DEFAULT_TENANT_SLUG` (middleware, decorator `TenantSwagger`, descrição/servidor do OpenAPI e log do seed), com correção do bug em que `req.path` stripado pelo mount wildcard do Express 5 fazia a isenção da raiz liberar todas as rotas sem tenant; prova real contra o banco local (subdomínio 200, localhost+header 404) e gates verdes (build, lint, 87 unitários, 15 e2e).

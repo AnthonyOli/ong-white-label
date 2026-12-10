@@ -20,7 +20,6 @@ import {
 } from '@nestjs/swagger';
 import { CurrentTenant } from '../common/decorators/current-tenant.decorator.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
-import { TenantSwagger } from '../common/decorators/tenant-swagger.decorator.js';
 import { AuthGuard } from '../common/guards/auth.guard.js';
 import { RolesGuard } from '../common/guards/roles.guard.js';
 import type { Tenant } from '../generated/prisma/client.js';
@@ -31,7 +30,6 @@ import { SponsorsService } from './sponsors.service.js';
 
 @ApiTags('sponsors')
 @ApiBearerAuth()
-@TenantSwagger()
 @ApiUnauthorizedResponse({ description: 'Token de acesso ausente ou inválido' })
 @ApiForbiddenResponse({
   description: 'Acesso restrito aos papéis exigidos para esta operação',
