@@ -8,7 +8,7 @@
 - A construção segue em fases sequenciais, da fundação para o público.
 - Este arquivo deve ser atualizado conforme o progresso de cada item.
 - Jest como runner único de testes, substituindo o Vitest (sem os dois ao mesmo tempo).
-- Testes rodam com ts-jest em modo CommonJS; o código de produção continua ESM.
+- Testes rodam com Jest em modo ESM (VM modules) e ts-jest, acompanhando o ESM do NestJS 12.
 - Cobertura de testes com o provider `v8` do Jest.
 
 ## Estado atual confirmado
@@ -76,13 +76,13 @@
 
 Etapas da migração do Vitest para o Jest, na branch `feat/testes-jest`:
 
-- [ ] Registrar o baseline do Vitest (contagem de testes e cobertura com `npm run test:cov`) como régua de paridade.
-- [ ] Instalar `jest`, `@types/jest` e `ts-jest` como devDependencies, mantendo o Vitest instalado nesta etapa.
-- [ ] Criar as configs do Jest (unitária e e2e) com ts-jest em CommonJS, `moduleNameMapper` para os imports `.js`, ambiente `node` e `isolatedModules: true`; trocar `"vitest/globals"` por `"jest"` no `tsconfig.json` (validar com `npx jest --listTests` listando os 21 specs).
-- [ ] Migrar os specs de `vi.*` para `jest.*` (93× `vi.fn`, `clearAllMocks` e fake timers em 18 arquivos), sem mudar asserts nem lógica de teste.
-- [ ] Atingir a paridade: `npm test` com pelo menos os 72 testes atuais verdes e cobertura `v8` comparada ao baseline.
-- [ ] Portar o e2e para o Jest com mock de `PrismaService` via `overrideProvider`, para rodar sem banco (`npm run test:e2e`).
-- [ ] Remover Vitest, `@vitest/coverage-v8`, `vite` e os `vitest.config*.ts`; apontar os scripts `test*` para o Jest e validar build, lint, testes e e2e verdes.
+- [x] Registrar o baseline do Vitest (contagem de testes e cobertura com `npm run test:cov`) como régua de paridade.
+- [x] Instalar `jest`, `@types/jest` e `ts-jest` como devDependencies, mantendo o Vitest instalado nesta etapa.
+- [x] Criar as configs do Jest (unitária e e2e) com ts-jest em modo ESM (VM modules), `moduleNameMapper` para os imports `.js`, ambiente `node` e `isolatedModules: true`; trocar `"vitest/globals"` por `"jest"` no `tsconfig.json` (validar com `npx jest --listTests` listando os 21 specs).
+- [x] Migrar os specs de `vi.*` para `jest.*` (93× `vi.fn`, `clearAllMocks` e fake timers em 18 arquivos), sem mudar asserts nem lógica de teste.
+- [x] Atingir a paridade: `npm test` com pelo menos os 72 testes atuais verdes e cobertura `v8` comparada ao baseline.
+- [x] Portar o e2e para o Jest com mock de `PrismaService` via `overrideProvider`, para rodar sem banco (`npm run test:e2e`).
+- [x] Remover Vitest, `@vitest/coverage-v8`, `vite` e os `vitest.config*.ts`; apontar os scripts `test*` para o Jest e validar build, lint, testes e e2e verdes.
 - [ ] (Opcional, backlog separado) Adicionar testes e2e HTTP de guards (401/403), tenant não encontrado e validação de entrada (400).
 
 ## Fora do escopo por enquanto
@@ -101,3 +101,4 @@ Etapas da migração do Vitest para o Jest, na branch `feat/testes-jest`:
 - 2026-12: Fase 2 concluída — perfil público da ONG por subdomínio, vitrine apenas com animais disponíveis, busca e filtros por espécie/personalidade, página pública do animal com contato de WhatsApp, formulário de interesse com registro de pedido de adoção e aprovação/rejeição pela equipe (aprovar marca o animal como adotado); dados de quem demonstrou interesse nunca são expostos publicamente.
 - 2026-12: Fase 3 concluída — sponsors e padrinhos no banco com cadastro manual pela equipe, valor mensal prometido e animal apadrinhado opcionais, mural público apenas com apoiadores que autorizaram, campanhas com meta pública e chave Pix exibida sem integração de pagamento, valores recebidos registrados manualmente e prestação de contas pública somente com totais por campanha.
 - 2026-12: Adicionado a este arquivo o plano de migração dos testes para Jest (seção "Testes com Jest", 8 etapas ainda não implementadas).
+- 2026-12: Migração para Jest concluída — suíte unitária (72 testes em 21 arquivos) e e2e rodando no Jest 30 em modo ESM com ts-jest, cobertura v8 equivalente ao baseline do Vitest (60,9% de statements contra 61,84%), Vitest removido; o e2e com mock de PrismaService expôs e corrigiu a falta de exportação de `TenantService` no `TenantModule`.
