@@ -10,6 +10,7 @@ import {
   CampaignStatus,
   Personality,
   PhotoOwnerType,
+  PhotoSubtype,
   Role,
   Specie,
 } from '../src/generated/prisma/enums.js';
@@ -197,6 +198,8 @@ async function seedTenant(
           data: {
             tenantId: tenant.id,
             type: PhotoOwnerType.ANIMAL,
+            subtype:
+              index === 0 ? PhotoSubtype.PROFILE : PhotoSubtype.GALLERY,
             animalId: animal.id,
             key: `seed/${tenant.slug}/animals/${animal.id}/${index}.jpg`,
             url,

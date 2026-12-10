@@ -169,12 +169,13 @@ Upload das fotos dos animais em bucket S3 via URL pré-assinada, na branch `feat
 
 Fotos em tabela `Photo` com coluna discriminadora, na branch `feat/fotos-tabela`:
 
-- [x] Criar modelo `Photo` (`id` UUID v7, `tenantId`, coluna `type` com enum `PhotoOwnerType` iniciado em `ANIMAL`, `animalId` opcional, `key` única, `url`, `contentType`) com cascade por tenant e animal; `Tenant` e `Animals` passam a expor a relação `photos`.
+- [x] Criar modelo `Photo` (`id` UUID v7, `tenantId`, coluna `type` com enum `PhotoOwnerType` iniciado em `ANIMAL`, coluna `subtype` com enum `PhotoSubtype`: `PROFILE`, `BANNER`, `GALLERY` com padrão `GALLERY`, `animalId` opcional, `key` única, `url`, `contentType`) com cascade por tenant e animal; `Tenant` e `Animals` passam a expor a relação `photos`.
+- [x] Aceitar `subtype` opcional no `POST /animals/:id/photos/presign` (omissão vira `GALLERY`); seed marca a primeira foto do animal como `PROFILE`.
 - [x] Remover `photos` (lista de URLs) de `Animals`, do `CreateAnimalDto`/`UpdateAnimalDto` e da vitrine; `POST /animals/:id/photos/presign` cria a linha e `DELETE /animals/:id/photos` apaga no S3 e na tabela (tolera objeto já ausente no S3).
 - [x] Migrar com backfill: as URLs existentes viram linhas `ANIMAL` (chave derivada da URL) em vez de serem descartadas.
 - [x] Seed cria linhas `Photo` por animal (1–3 por animal) e conta `photos`.
 - [x] Cobrir com testes: criação da linha no presign, remoção com escopo por tenant+animal, linha removida mesmo sem objeto no S3, 404 fora do tenant e ausência de `photos` nos DTOs de animal no OpenAPI.
-- [x] Validar `npm run build`, `npm run lint`, `npm test` (103 testes) e `npm run test:e2e` (18 testes) verdes, mais seed real contra o banco local (12 animais, 25 fotos).
+- [x] Validar `npm run build`, `npm run lint`, `npm test` (104 testes) e `npm run test:e2e` (18 testes) verdes, mais seed real contra o banco local (12 animais, 25 fotos).
 
 ## Fora do escopo por enquanto
 

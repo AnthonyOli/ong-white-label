@@ -236,10 +236,18 @@ enum PhotoOwnerType {
   ANIMAL
 }
 
+// Discriminates what the photo is used for within its owner.
+enum PhotoSubtype {
+  PROFILE
+  BANNER
+  GALLERY
+}
+
 model Photo {
   id          String         @id @default(uuid(7))
   tenantId    String         @map("tenant_id")
   type        PhotoOwnerType @default(ANIMAL)
+  subtype     PhotoSubtype   @default(GALLERY)
   animalId    String?        @map("animal_id")
   key         String         @unique
   url         String

@@ -10,6 +10,7 @@ import type {
 import {
   AnimalStatus,
   PhotoOwnerType,
+  PhotoSubtype,
   Specie,
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -102,6 +103,7 @@ export class AnimalsService {
     tenant: Pick<Tenant, 'id' | 'slug'>,
     animalId: string,
     contentType: string,
+    subtype: PhotoSubtype = PhotoSubtype.GALLERY,
   ) {
     await this.findOne(tenant.id, animalId);
     const key = this.storage.buildPhotoKey(
@@ -115,6 +117,7 @@ export class AnimalsService {
       data: {
         tenantId: tenant.id,
         type: PhotoOwnerType.ANIMAL,
+        subtype,
         animalId,
         key,
         url: publicUrl,

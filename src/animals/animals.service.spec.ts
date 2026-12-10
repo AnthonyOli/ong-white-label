@@ -5,6 +5,7 @@ import {
 import { Test, TestingModule } from '@nestjs/testing';
 import {
   AnimalStatus,
+  PhotoSubtype,
   Specie,
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -167,6 +168,7 @@ describe('AnimalsService', () => {
         data: expect.objectContaining({
           tenantId: 'tenant-1',
           animalId: 'animal-1',
+          subtype: PhotoSubtype.GALLERY,
           key: 'ong1/animals/animal-1/f.jpg',
           url: 'https://s3/public/f.jpg',
           contentType: 'image/jpeg',
@@ -179,6 +181,28 @@ describe('AnimalsService', () => {
       uploadUrl: 'https://s3/upload',
       publicUrl: 'https://s3/public/f.jpg',
     });
+  });
+
+  it('presignPhoto passes an explicit subtype through', async () => {
+    prismaMock.animals.findFirst.mockResolvedValue({ id: 'animal-1' });
+    storageMock.buildPhotoKey.mockReturnValue('ong1/animals/animal-1/f.jpg');
+    storageMock.presignPut.mockResolvedValue('https://s3/upload');
+    storageMock.publicUrlFor.mockReturnValue('https://s3/public/f.jpg');
+    prismaMock.photo.create.mockResolvedValue({ id: 'photo-1' });
+    const tenant = { id: 'tenant-1', slug: 'ong1' };
+
+    await service.presignPhoto(
+      tenant,
+      'animal-1',
+      'image/jpeg',
+      PhotoSubtype.PROFILE,
+    );
+
+    expect(prismaMock.photo.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ subtype: PhotoSubtype.PROFILE }),
+      }),
+    );
   });
 
   it('presignPhoto throws NotFound outside the tenant scope', async () => {

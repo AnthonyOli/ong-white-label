@@ -112,7 +112,12 @@ export class AnimalsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: PresignPhotoDto,
   ) {
-    return this.animalsService.presignPhoto(tenant, id, dto.contentType);
+    return this.animalsService.presignPhoto(
+      tenant,
+      id,
+      dto.contentType,
+      dto.subtype,
+    );
   }
 
   @ApiOperation({
