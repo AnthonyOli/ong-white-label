@@ -27,7 +27,9 @@ import type { Tenant } from '../generated/prisma/client.js';
 import { Role } from '../generated/prisma/enums.js';
 import { AnimalsService } from './animals.service.js';
 import { CreateAnimalDto } from './dto/create-animal.dto.js';
+import { DeletePhotoDto } from './dto/delete-photo.dto.js';
 import { ListAnimalsQueryDto } from './dto/list-animals-query.dto.js';
+import { PresignPhotoDto } from './dto/presign-photo.dto.js';
 import { UpdateAnimalDto } from './dto/update-animal.dto.js';
 
 @ApiTags('animals')
@@ -95,5 +97,35 @@ export class AnimalsController {
     @Param('id', ParseUUIDPipe) id: string,
   ) {
     return this.animalsService.remove(tenant.id, id);
+  }
+
+  @ApiOperation({
+    summary: 'Gerar URL pré-assinada para envio de foto ao S3',
+    description:
+      'Retorna a URL de PUT temporária e a URL pública final. Depois do PUT, o cliente adiciona a URL pública em photos via PATCH /animals/:id.',
+  })
+  @ApiBadRequestResponse({ description: 'Tipo de conteúdo não suportado' })
+  @ApiNotFoundResponse({ description: 'Animal não encontrado nesta ONG' })
+  @Post(':id/photos/presign')
+  presignPhoto(
+    @CurrentTenant() tenant: Tenant,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: PresignPhotoDto,
+  ) {
+    return this.animalsService.presignPhoto(tenant, id, dto.contentType);
+  }
+
+  @ApiOperation({
+    summary: 'Remover foto do animal do S3 e da lista',
+  })
+  @ApiBadRequestResponse({ description: 'Foto não pertence a este animal' })
+  @ApiNotFoundResponse({ description: 'Animal não encontrado nesta ONG' })
+  @Delete(':id/photos')
+  removePhoto(
+    @CurrentTenant() tenant: Tenant,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: DeletePhotoDto,
+  ) {
+    return this.animalsService.removePhoto(tenant, id, dto.key);
   }
 }

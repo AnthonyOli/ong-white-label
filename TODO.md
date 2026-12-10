@@ -152,10 +152,22 @@ O tenant passa a ser resolvido somente pelo subdomínio da URL, na branch `feat/
 - [x] Remover o decorator `TenantSwagger` (header `x-tenant-slug` e query `tenant`) dos controllers e do código; descrição e servidor do OpenAPI (`http://{slug}.localhost:<porta>`) passam a indicar o subdomínio, e o log do seed imprime a URL por subdomínio.
 - [x] Cobrir com testes: `extractTenantSlug` só por host, e2e novo de tenant (subdomínio resolve e cai no guard com 401, localhost com header/query dá 404, subdomínio inexistente dá 404, rotas isentas intactas) e prova real contra o banco local (subdomínio 200 com perfil da ONG semeada, localhost+header 404); build, lint, 87 unitários e 15 e2e verdes.
 
+## Fotos — upload em bucket S3
+
+Upload das fotos dos animais em bucket S3 via URL pré-assinada, na branch `feat/fotos-s3`:
+
+- [x] Instalar `@aws-sdk/client-s3` e `@aws-sdk/s3-request-presigner`.
+- [x] Criar `StorageService`: chave `<slug>/animals/<animalId>/<uuid>.<ext>`, URL pré-assinada de PUT (5 min), exclusão e URL pública `https://<bucket>.s3.<region>.amazonaws.com/<chave>`; config por `S3_BUCKET` e `S3_REGION` (ou `AWS_REGION`), credenciais pela cadeia padrão da AWS.
+- [x] Criar `POST /animals/:id/photos/presign` (MEMBER+, isolado por tenant) retornando `key`, `uploadUrl` e `publicUrl`; o cliente faz PUT com o mesmo `Content-Type` e confirma adicionando a URL pública em `photos` via `PATCH /animals/:id`.
+- [x] Criar `DELETE /animals/:id/photos` (MEMBER+, isolado por tenant) com `{ key }`: rejeita chave fora do prefixo do animal, apaga o objeto no S3 e remove a URL pública de `photos`.
+- [x] Manter `photos` como lista de URLs: fotos antigas externas seguem válidas e a vitrine pública não muda.
+- [x] Cobrir com testes: chave/URL/validação de tipo no `StorageService`, 404/400 e isolamento no `AnimalsService`, e e2e de guarda (401) e tenant (404) das novas rotas.
+- [x] Documentar `S3_BUCKET`/`S3_REGION` e o fluxo de upload no README.
+- [x] Validar `npm run build`, `npm run lint`, `npm test` e `npm run test:e2e` verdes.
+
 ## Fora do escopo por enquanto
 
 - [ ] Pagamento online, Pix automático e cobrança recorrente.
-- [ ] Upload de fotos para armazenamento próprio.
 - [ ] Notificações automáticas por e-mail ou WhatsApp.
 - [ ] Termo de adoção digital com assinatura eletrônica.
 

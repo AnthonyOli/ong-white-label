@@ -3,12 +3,16 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import type { Prisma } from '../generated/prisma/client.js';
+import type {
+  Prisma,
+  Tenant,
+} from '../generated/prisma/client.js';
 import {
   AnimalStatus,
   Specie,
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { StorageService } from '../storage/storage.service.js';
 import { CreateAnimalDto } from './dto/create-animal.dto.js';
 import { ListAnimalsQueryDto } from './dto/list-animals-query.dto.js';
 import { UpdateAnimalDto } from './dto/update-animal.dto.js';
@@ -25,7 +29,10 @@ const animalInclude = {
 
 @Injectable()
 export class AnimalsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
 
   async create(tenantId: string, dto: CreateAnimalDto) {
     await this.assertFosterHomeInTenant(tenantId, dto.fosterHomeId);
@@ -88,6 +95,39 @@ export class AnimalsService {
   async remove(tenantId: string, id: string) {
     await this.findOne(tenantId, id);
     return this.prisma.animals.delete({ where: { id } });
+  }
+
+  async presignPhoto(
+    tenant: Pick<Tenant, 'id' | 'slug'>,
+    animalId: string,
+    contentType: string,
+  ) {
+    await this.findOne(tenant.id, animalId);
+    const key = this.storage.buildPhotoKey(
+      tenant.slug,
+      animalId,
+      contentType,
+    );
+    const uploadUrl = await this.storage.presignPut(key, contentType);
+    return { key, uploadUrl, publicUrl: this.storage.publicUrlFor(key) };
+  }
+
+  async removePhoto(
+    tenant: Pick<Tenant, 'id' | 'slug'>,
+    animalId: string,
+    key: string,
+  ) {
+    const animal = await this.findOne(tenant.id, animalId);
+    if (!key.startsWith(`${tenant.slug}/animals/${animalId}/`)) {
+      throw new BadRequestException('Foto não pertence a este animal');
+    }
+    await this.storage.deleteObject(key);
+    const publicUrl = this.storage.publicUrlFor(key);
+    return this.prisma.animals.update({
+      where: { id: animalId },
+      data: { photos: animal.photos.filter((photo) => photo !== publicUrl) },
+      include: animalInclude,
+    });
   }
 
   async getDashboard(tenantId: string) {

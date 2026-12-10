@@ -8,6 +8,7 @@ import {
   Specie,
 } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { StorageService } from '../storage/storage.service.js';
 import { AnimalsService } from './animals.service.js';
 import { jest } from '@jest/globals';
 
@@ -28,6 +29,12 @@ describe('AnimalsService', () => {
       count: jest.fn(),
     },
   };
+  const storageMock = {
+    buildPhotoKey: jest.fn(),
+    presignPut: jest.fn(),
+    deleteObject: jest.fn(),
+    publicUrlFor: jest.fn(),
+  };
 
   beforeEach(async () => {
     jest.clearAllMocks();
@@ -35,6 +42,7 @@ describe('AnimalsService', () => {
       providers: [
         AnimalsService,
         { provide: PrismaService, useValue: prismaMock },
+        { provide: StorageService, useValue: storageMock },
       ],
     }).compile();
 
@@ -127,5 +135,91 @@ describe('AnimalsService', () => {
     });
     expect(dashboard.bySpecies.DOG).toBe(3);
     expect(dashboard.fosterHomes).toBe(1);
+  });
+
+  it('presignPhoto returns key, upload and public URLs for the tenant animal', async () => {
+    prismaMock.animals.findFirst.mockResolvedValue({ id: 'animal-1' });
+    storageMock.buildPhotoKey.mockReturnValue('ong1/animals/animal-1/f.jpg');
+    storageMock.presignPut.mockResolvedValue('https://s3/upload');
+    storageMock.publicUrlFor.mockReturnValue('https://s3/public/f.jpg');
+    const tenant = { id: 'tenant-1', slug: 'ong1' };
+
+    const result = await service.presignPhoto(tenant, 'animal-1', 'image/jpeg');
+
+    expect(prismaMock.animals.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'animal-1', tenantId: 'tenant-1' },
+      }),
+    );
+    expect(storageMock.buildPhotoKey).toHaveBeenCalledWith(
+      'ong1',
+      'animal-1',
+      'image/jpeg',
+    );
+    expect(result).toEqual({
+      key: 'ong1/animals/animal-1/f.jpg',
+      uploadUrl: 'https://s3/upload',
+      publicUrl: 'https://s3/public/f.jpg',
+    });
+  });
+
+  it('presignPhoto throws NotFound outside the tenant scope', async () => {
+    prismaMock.animals.findFirst.mockResolvedValue(null);
+    const tenant = { id: 'tenant-1', slug: 'ong1' };
+
+    await expect(
+      service.presignPhoto(tenant, 'animal-1', 'image/jpeg'),
+    ).rejects.toThrow(NotFoundException);
+    expect(storageMock.presignPut).not.toHaveBeenCalled();
+  });
+
+  it('removePhoto deletes from S3 and drops only the removed URL', async () => {
+    prismaMock.animals.findFirst.mockResolvedValue({
+      id: 'animal-1',
+      photos: ['https://s3/public/keep.jpg', 'https://s3/public/drop.jpg'],
+    });
+    prismaMock.animals.update.mockResolvedValue({ id: 'animal-1' });
+    storageMock.publicUrlFor.mockReturnValue('https://s3/public/drop.jpg');
+    const tenant = { id: 'tenant-1', slug: 'ong1' };
+
+    await service.removePhoto(
+      tenant,
+      'animal-1',
+      'ong1/animals/animal-1/drop.jpg',
+    );
+
+    expect(storageMock.deleteObject).toHaveBeenCalledWith(
+      'ong1/animals/animal-1/drop.jpg',
+    );
+    expect(prismaMock.animals.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: 'animal-1' },
+        data: { photos: ['https://s3/public/keep.jpg'] },
+      }),
+    );
+  });
+
+  it('removePhoto rejects a key outside the animal prefix', async () => {
+    prismaMock.animals.findFirst.mockResolvedValue({
+      id: 'animal-1',
+      photos: [],
+    });
+    const tenant = { id: 'tenant-1', slug: 'ong1' };
+
+    await expect(
+      service.removePhoto(tenant, 'animal-1', 'ong2/animals/other/f.jpg'),
+    ).rejects.toThrow(BadRequestException);
+    expect(storageMock.deleteObject).not.toHaveBeenCalled();
+    expect(prismaMock.animals.update).not.toHaveBeenCalled();
+  });
+
+  it('removePhoto throws NotFound outside the tenant scope', async () => {
+    prismaMock.animals.findFirst.mockResolvedValue(null);
+    const tenant = { id: 'tenant-1', slug: 'ong1' };
+
+    await expect(
+      service.removePhoto(tenant, 'animal-1', 'ong1/animals/animal-1/f.jpg'),
+    ).rejects.toThrow(NotFoundException);
+    expect(storageMock.deleteObject).not.toHaveBeenCalled();
   });
 });
