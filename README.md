@@ -39,20 +39,22 @@ O seed usa o `PasswordService` real e imprime ao final o slug, o e-mail ADMIN e 
 
 ## Tenant por subdomínio
 
-O tenant é resolvido **apenas** pelo subdomínio da URL: o primeiro rótulo do host é o `slug` da ONG (`<slug>.dominio`). Não há fallback por header, query ou variável de ambiente; sem subdomínio válido, as rotas respondem `404 Tenant não encontrado`. As únicas exceções são `GET /` e `POST /tenant` (cadastro de ONG), além das rotas de documentação do Swagger.
+O tenant é resolvido **apenas** pelo subdomínio da URL: o primeiro rótulo do host é o `slug` da ONG (`<slug>.dominio`). Não há fallback por header, query ou variável de ambiente; sem subdomínio válido, as rotas respondem `404 Tenant não encontrado`. As únicas exceções são `GET /api` e `POST /api/tenant` (cadastro de ONG), além das rotas de documentação do Swagger.
+
+Toda rota começa com `/api`.
 
 Em desenvolvimento local, `localhost` puro não resolve tenant. Acesse a API por um subdomínio local:
 
 ```bash
 # /etc/hosts: 127.0.0.1 minha-ong.localhost
-# depois:              http://minha-ong.localhost:3000/public/profile
+# depois:              http://minha-ong.localhost:3000/api/public/profile
 
 # sem mexer no /etc/hosts (curl):
 curl --resolve minha-ong.localhost:3000:127.0.0.1 \
-  http://minha-ong.localhost:3000/public/profile
+  http://minha-ong.localhost:3000/api/public/profile
 ```
 
-Pré-requisito: existir um tenant cadastrado com aquele `slug` (via `POST /tenant` ou pelo seed).
+Pré-requisito: existir um tenant cadastrado com aquele `slug` (via `POST /api/tenant` ou pelo seed).
 
 ## Rodando
 
@@ -67,7 +69,7 @@ A porta é `PORT` (padrão: `3000`).
 
 ## Autenticação
 
-Usuários são por ONG: `POST /auth/register` e `POST /auth/login` (sob o subdomínio da ONG) geram um JWT Bearer com `sub`, `email`, `role` e `tenantId`. As rotas internas exigem `Authorization: Bearer <token>` válido do mesmo tenant, com papéis `ADMIN` e `MEMBER` aplicados por `@Roles`/`RolesGuard` (a gestão de usuários é restrita a ADMIN; exclusões de animais, lares, campanhas e patrocinadores também são ADMIN).
+Usuários são por ONG: `POST /api/auth/register` e `POST /api/auth/login` (sob o subdomínio da ONG) geram um JWT Bearer com `sub`, `email`, `role` e `tenantId`. As rotas internas exigem `Authorization: Bearer <token>` válido do mesmo tenant, com papéis `ADMIN` e `MEMBER` aplicados por `@Roles`/`RolesGuard` (a gestão de usuários é restrita a ADMIN; exclusões de animais, lares, campanhas e patrocinadores também são ADMIN).
 
 Senhas: hash scrypt assíncrono com parâmetros explícitos gravados no hash (N=131072, r=8, p=1), mínimo de 8 caracteres no cadastro/criação, rehash automático no login quando o hash está em formato ou custo antigo, e limite de 5 falhas de login por tenant+e-mail a cada 15 minutos (depois disso, `429`).
 
@@ -76,15 +78,15 @@ Senhas: hash scrypt assíncrono com parâmetros explícitos gravados no hash (N=
 ### Gestão interna (autenticada, por ONG)
 
 - CRUD de animais com isolamento por tenant, status (`AVAILABLE`, `ADOPTED`, `IN_FOSTER`), espécie e personalidades, dados de saúde simples (vacina, castração, observações) e fotos por URLs.
-- Fotos no bucket S3 por URL pré-assinada: `POST /animals/:id/photos/presign` retorna `key`, `uploadUrl` e `publicUrl`; o cliente faz PUT com o mesmo `Content-Type` e confirma adicionando a URL pública em `photos` via `PATCH /animals/:id`. Remoção em `DELETE /animals/:id/photos` (apaga do S3 e da lista).
+- Fotos no bucket S3 por URL pré-assinada: `POST /api/animals/:id/photos/presign` cria a linha e retorna `id`, `key`, `uploadUrl` e `publicUrl`; o cliente faz PUT com o mesmo `Content-Type`. Remoção em `DELETE /api/animals/:id/photos` (apaga do S3 e da tabela `Photo`).
 - Vínculo do animal ao lar temporário e ao responsável; CRUD de lares temporários.
-- Gestão de usuários da ONG (somente ADMIN) e painel com contagens por status e espécie (`GET /animals/dashboard`).
+- Gestão de usuários da ONG (somente ADMIN) e painel com contagens por status e espécie (`GET /api/animals/dashboard`).
 
 ### Vitrine pública (sem autenticação, por subdomínio)
 
 - Perfil público da ONG e listagem somente de animais disponíveis para adoção, com busca por texto e filtros por espécie e personalidade.
 - Página pública individual do animal, com contato por WhatsApp da ONG.
-- Formulário público de interesse em adoção, que cria um pedido vinculado ao animal e ao tenant; a equipe aprova ou rejeita em `PATCH /adoption-requests/:id/status` (aprovar marca o animal como adotado). Dados de quem demonstrou interesse nunca são expostos publicamente.
+- Formulário público de interesse em adoção, que cria um pedido vinculado ao animal e ao tenant; a equipe aprova ou rejeita em `PATCH /api/adoption-requests/:id/status` (aprovar marca o animal como adotado). Dados de quem demonstrou interesse nunca são expostos publicamente.
 
 ### Captação (sem pagamento online)
 

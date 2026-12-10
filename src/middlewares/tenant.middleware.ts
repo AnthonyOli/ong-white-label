@@ -31,10 +31,10 @@ export function extractTenantSlug(
 }
 
 export function isTenantExempt(method: string, path: string): boolean {
-  if (method === 'GET' && path === '/') {
+  if (method === 'GET' && path === '/api') {
     return true;
   }
-  if (method === 'POST' && path === '/tenant') {
+  if (method === 'POST' && path === '/api/tenant') {
     return true;
   }
   // UI (/api/docs), JSON (/api/docs-json, /api/docs-yaml) e download

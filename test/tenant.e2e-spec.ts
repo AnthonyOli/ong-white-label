@@ -41,6 +41,7 @@ describe('TenantMiddleware por subdomínio (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api');
     await app.init();
   });
 
@@ -50,14 +51,14 @@ describe('TenantMiddleware por subdomínio (e2e)', () => {
 
   it('resolve o tenant pelo subdomínio (passa do middleware e cai no guard)', async () => {
     await request(app.getHttpServer())
-      .get('/animals')
+      .get('/api/animals')
       .set('Host', 'ong1.localhost')
       .expect(401);
   });
 
   it('ignora header e query: sem subdomínio responde 404', async () => {
     await request(app.getHttpServer())
-      .get('/animals')
+      .get('/api/animals')
       .set('Host', 'localhost')
       .set('x-tenant-slug', 'ong1')
       .expect(404)
@@ -65,26 +66,26 @@ describe('TenantMiddleware por subdomínio (e2e)', () => {
         expect(res.body.message).toBe('Tenant não encontrado');
       });
     await request(app.getHttpServer())
-      .get('/animals?tenant=ong1')
+      .get('/api/animals?tenant=ong1')
       .set('Host', 'localhost')
       .expect(404);
   });
 
   it('responde 404 para subdomínio sem tenant', async () => {
     await request(app.getHttpServer())
-      .get('/animals')
+      .get('/api/animals')
       .set('Host', 'ong-inexistente.localhost')
       .expect(404);
   });
 
   it('rotas isentas seguem sem tenant', async () => {
     await request(app.getHttpServer())
-      .get('/')
+      .get('/api')
       .set('Host', 'localhost')
       .expect(200)
       .expect('Hello World!');
     await request(app.getHttpServer())
-      .post('/tenant')
+      .post('/api/tenant')
       .set('Host', 'localhost')
       .send({})
       .expect(201);
