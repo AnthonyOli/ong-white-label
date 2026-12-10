@@ -14,7 +14,7 @@ describe('createOpenApiConfig', () => {
     const config = createOpenApiConfig();
     expect(config.info.title).toBe(pkg.name);
     expect(config.info.version).toBe(pkg.version);
-    expect(config.info.description).toContain('x-tenant-slug');
+    expect(config.info.description).toContain('subdomínio');
   });
 
   it('registra o scheme bearer JWT esperado pelo AuthGuard', () => {

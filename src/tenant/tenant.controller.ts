@@ -15,13 +15,11 @@ import {
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
-import { TenantSwagger } from '../common/decorators/tenant-swagger.decorator.js';
 import { CreateTenantDto } from './dto/create-tenant.dto.js';
 import { UpdateTenantDto } from './dto/update-tenant.dto.js';
 import { TenantService } from './tenant.service.js';
 
 @ApiTags('tenant')
-@TenantSwagger()
 @Controller('tenant')
 export class TenantController {
   constructor(private readonly tenantService: TenantService) {}

@@ -9,6 +9,7 @@ import { setupSwagger } from './../src/swagger.js';
 
 type OpenApiDoc = {
   openapi?: string;
+  info?: { description?: string };
   paths?: Record<string, Record<string, {
     parameters?: Array<{ name: string; in: string }>;
     security?: Array<Record<string, unknown>>;
@@ -89,18 +90,16 @@ describe('Swagger/OpenAPI (e2e)', () => {
     });
   });
 
-  it('documenta o tenant por header e query nas operações', async () => {
+  it('indica o subdomínio na descrição e não documenta header/query de tenant', async () => {
     const res = await request(app.getHttpServer())
       .get('/api/docs-json')
       .expect(200);
     const doc = res.body as OpenApiDoc;
+    expect(doc.info?.description).toContain('subdomínio');
     const params = doc.paths?.['/animals']?.['get']?.parameters ?? [];
-    expect(params).toContainEqual(
-      expect.objectContaining({ name: 'x-tenant-slug', in: 'header' }),
-    );
-    expect(params).toContainEqual(
-      expect.objectContaining({ name: 'tenant', in: 'query' }),
-    );
+    const names = params.map((param) => param.name);
+    expect(names).not.toContain('x-tenant-slug');
+    expect(names).not.toContain('tenant');
   });
 
   it('schema de animal expõe enums e o update mantém as properties', async () => {
