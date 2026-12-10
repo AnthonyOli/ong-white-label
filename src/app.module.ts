@@ -4,10 +4,12 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AnimalsModule } from './animals/animals.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { FosterHomesModule } from './foster-homes/foster-homes.module.js';
 import { TenantMiddleware } from './middlewares/tenant.middleware.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { SponsorsModule } from './sponsors/sponsors.module.js';
 import { TenantModule } from './tenant/tenant.module.js';
+import { UsersModule } from './users/users.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -23,6 +25,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     PrismaModule,
     AuthModule,
     AnimalsModule,
+    FosterHomesModule,
+    UsersModule,
     TenantModule,
     SponsorsModule,
   ],

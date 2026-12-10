@@ -56,12 +56,19 @@ model Animals {
   fosterHomeId String?       @map("foster_home_id")
   birthDate    DateTime?     @map("birth_date")
   personality  Personality[]
+  status       AnimalStatus  @default(AVAILABLE)
+  vaccinated   Boolean        @default(false)
+  neutered     Boolean        @default(false)
+  healthNotes  String?        @map("health_notes")
+  photos       String[]       @default([])
 
   tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   fosterHome FosterHome? @relation(fields: [fosterHomeId], references: [id], onDelete: SetNull)
   createdAt  DateTime    @default(now()) @map("created_at")
   updatedAt  DateTime    @updatedAt @map("updated_at")
 
+  @@index([tenantId, status])
+  @@index([tenantId, specie])
   @@map("animals")
 }
 
@@ -111,4 +118,10 @@ enum Specie {
 enum Role {
   ADMIN
   MEMBER
+}
+
+enum AnimalStatus {
+  AVAILABLE
+  ADOPTED
+  IN_FOSTER
 }

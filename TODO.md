@@ -18,7 +18,7 @@
 - [ ] DTOs e entities ainda estão vazios e sem validação.
 - [x] Aplicação ainda não está ligada ao banco com Prisma.
 - [x] Middleware de tenant existe, mas não está ligado a nenhum módulo.
-- [ ] `User` e `FosterHome` ainda não têm módulo, controller nem service.
+- [x] `User` e `FosterHome` ainda não têm módulo, controller nem service.
 - [ ] `Sponsors` ainda não tem modelo no banco.
 
 ## Fase 0 — Fundação
@@ -27,7 +27,7 @@
 - [x] Resolver o tenant pelo subdomínio, usando o `slug` do tenant.
 - [x] Tratar o desenvolvimento local, que não tem subdomínio de ONG.
 - [x] Disponibilizar o tenant resolvido para controllers e services.
-- [ ] Filtrar toda consulta de dados pelo tenant da requisição.
+- [x] Filtrar toda consulta de dados pelo tenant da requisição.
 - [x] Criar autenticação de usuários por ONG.
 - [x] Manter os papéis ADMIN e MEMBER no controle de acesso.
 - [x] Adicionar validação aos DTOs de entrada.
@@ -36,14 +36,14 @@
 
 ## Fase 1 — Gestão interna
 
-- [ ] Implementar o CRUD real de animais, com isolamento por tenant.
-- [ ] Implementar o CRUD real de lares temporários.
-- [ ] Implementar a gestão de usuários da ONG.
-- [ ] Adicionar status ao animal, como disponível, adotado ou em lar temporário.
-- [ ] Adicionar dados de saúde simples, como vacina, castração e observações.
-- [ ] Permitir fotos do animal por URLs cadastradas pela equipe.
-- [ ] Vincular o animal ao lar temporário e ao responsável.
-- [ ] Exibir um painel com contagens básicas por status e espécie.
+- [x] Implementar o CRUD real de animais, com isolamento por tenant.
+- [x] Implementar o CRUD real de lares temporários.
+- [x] Implementar a gestão de usuários da ONG.
+- [x] Adicionar status ao animal, como disponível, adotado ou em lar temporário.
+- [x] Adicionar dados de saúde simples, como vacina, castração e observações.
+- [x] Permitir fotos do animal por URLs cadastradas pela equipe.
+- [x] Vincular o animal ao lar temporário e ao responsável.
+- [x] Exibir um painel com contagens básicas por status e espécie.
 
 ## Fase 2 — Vitrine pública por subdomínio
 
@@ -81,3 +81,4 @@
 - 2026-12: Estrutura inicial criada, com schema, migrações e scaffolds de módulos.
 - 2026-12: Decididas as três frentes, sem pagamentos online e com subdomínio por ONG.
 - 2026-12: Fase 0 concluída — PrismaService ligado à aplicação, tenant resolvido pelo subdomínio com fallback para desenvolvimento local (header `x-tenant-slug`, `?tenant=` e `DEFAULT_TENANT_SLUG`), autenticação por ONG com papéis ADMIN e MEMBER, validação nos DTOs de entrada, UUIDs nos parâmetros de rota e unicidades de usuário por tenant.
+- 2026-12: Fase 1 concluída — CRUD real de animais e lares temporários com isolamento por tenant, gestão de usuários da ONG restrita a ADMIN, status, vacina, castração, observações de saúde e fotos por URL no animal, vínculo com lar temporário e responsável, e painel com contagens por status e espécie.
