@@ -7,6 +7,9 @@
 - Cada ONG fica em um subdomínio próprio, pelo `slug` do tenant.
 - A construção segue em fases sequenciais, da fundação para o público.
 - Este arquivo deve ser atualizado conforme o progresso de cada item.
+- Jest como runner único de testes, substituindo o Vitest (sem os dois ao mesmo tempo).
+- Testes rodam com ts-jest em modo CommonJS; o código de produção continua ESM.
+- Cobertura de testes com o provider `v8` do Jest.
 
 ## Estado atual confirmado
 
@@ -69,6 +72,19 @@
 - [x] Registrar manualmente os valores recebidos das campanhas.
 - [x] Publicar a prestação de contas a partir dos registros manuais.
 
+## Testes com Jest
+
+Etapas da migração do Vitest para o Jest, na branch `feat/testes-jest`:
+
+- [ ] Registrar o baseline do Vitest (contagem de testes e cobertura com `npm run test:cov`) como régua de paridade.
+- [ ] Instalar `jest`, `@types/jest` e `ts-jest` como devDependencies, mantendo o Vitest instalado nesta etapa.
+- [ ] Criar as configs do Jest (unitária e e2e) com ts-jest em CommonJS, `moduleNameMapper` para os imports `.js`, ambiente `node` e `isolatedModules: true`; trocar `"vitest/globals"` por `"jest"` no `tsconfig.json` (validar com `npx jest --listTests` listando os 21 specs).
+- [ ] Migrar os specs de `vi.*` para `jest.*` (93× `vi.fn`, `clearAllMocks` e fake timers em 18 arquivos), sem mudar asserts nem lógica de teste.
+- [ ] Atingir a paridade: `npm test` com pelo menos os 72 testes atuais verdes e cobertura `v8` comparada ao baseline.
+- [ ] Portar o e2e para o Jest com mock de `PrismaService` via `overrideProvider`, para rodar sem banco (`npm run test:e2e`).
+- [ ] Remover Vitest, `@vitest/coverage-v8`, `vite` e os `vitest.config*.ts`; apontar os scripts `test*` para o Jest e validar build, lint, testes e e2e verdes.
+- [ ] (Opcional, backlog separado) Adicionar testes e2e HTTP de guards (401/403), tenant não encontrado e validação de entrada (400).
+
 ## Fora do escopo por enquanto
 
 - [ ] Pagamento online, Pix automático e cobrança recorrente.
@@ -84,3 +100,4 @@
 - 2026-12: Fase 1 concluída — CRUD real de animais e lares temporários com isolamento por tenant, gestão de usuários da ONG restrita a ADMIN, status, vacina, castração, observações de saúde e fotos por URL no animal, vínculo com lar temporário e responsável, e painel com contagens por status e espécie.
 - 2026-12: Fase 2 concluída — perfil público da ONG por subdomínio, vitrine apenas com animais disponíveis, busca e filtros por espécie/personalidade, página pública do animal com contato de WhatsApp, formulário de interesse com registro de pedido de adoção e aprovação/rejeição pela equipe (aprovar marca o animal como adotado); dados de quem demonstrou interesse nunca são expostos publicamente.
 - 2026-12: Fase 3 concluída — sponsors e padrinhos no banco com cadastro manual pela equipe, valor mensal prometido e animal apadrinhado opcionais, mural público apenas com apoiadores que autorizaram, campanhas com meta pública e chave Pix exibida sem integração de pagamento, valores recebidos registrados manualmente e prestação de contas pública somente com totais por campanha.
+- 2026-12: Adicionado a este arquivo o plano de migração dos testes para Jest (seção "Testes com Jest", 8 etapas ainda não implementadas).
