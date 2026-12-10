@@ -47,6 +47,15 @@ export function isTenantExempt(method: string, path: string): boolean {
   if (method === 'POST' && path === '/tenant') {
     return true;
   }
+  // UI (/api/docs), JSON (/api/docs-json, /api/docs-yaml) e download
+  // (/api/docs/download) não dependem de tenant.
+  if (
+    path === '/api/docs' ||
+    path.startsWith('/api/docs/') ||
+    path.startsWith('/api/docs-')
+  ) {
+    return true;
+  }
   return false;
 }
 

@@ -38,8 +38,17 @@ describe('isTenantExempt', () => {
     expect(isTenantExempt('POST', '/tenant')).toBe(true);
   });
 
+  it('exempts the Swagger UI, JSON and download routes', () => {
+    expect(isTenantExempt('GET', '/api/docs')).toBe(true);
+    expect(isTenantExempt('GET', '/api/docs/')).toBe(true);
+    expect(isTenantExempt('GET', '/api/docs-json')).toBe(true);
+    expect(isTenantExempt('GET', '/api/docs-yaml')).toBe(true);
+    expect(isTenantExempt('GET', '/api/docs/download')).toBe(true);
+  });
+
   it('does not exempt other routes', () => {
     expect(isTenantExempt('GET', '/tenant')).toBe(false);
     expect(isTenantExempt('POST', '/auth/login')).toBe(false);
+    expect(isTenantExempt('GET', '/api/documentos')).toBe(false);
   });
 });

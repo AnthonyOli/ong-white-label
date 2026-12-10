@@ -1,3 +1,4 @@
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsEnum,
   IsOptional,
@@ -10,14 +11,20 @@ import {
 } from '../../generated/prisma/enums.js';
 
 export class ListPublicAnimalsQueryDto {
+  @ApiPropertyOptional({ enum: Specie })
   @IsOptional()
   @IsEnum(Specie)
   specie?: Specie;
 
+  @ApiPropertyOptional({ enum: Personality })
   @IsOptional()
   @IsEnum(Personality)
   personality?: Personality;
 
+  @ApiPropertyOptional({
+    maxLength: 100,
+    description: 'Busca por nome ou descrição do animal',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
