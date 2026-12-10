@@ -1,4 +1,11 @@
-import { IsNotEmpty, IsString, Matches, MaxLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsOptional,
+  IsString,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 
 export class CreateTenantDto {
   @IsString()
@@ -14,4 +21,18 @@ export class CreateTenantDto {
   @IsNotEmpty()
   @MaxLength(120)
   name: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(2000)
+  description?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(20)
+  whatsapp?: string;
+
+  @IsOptional()
+  @IsEmail()
+  email?: string;
 }

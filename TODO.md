@@ -47,16 +47,16 @@
 
 ## Fase 2 — Vitrine pública por subdomínio
 
-- [ ] Expor o perfil público da ONG pelo subdomínio.
-- [ ] Adicionar descrição pública e dados de apresentação da ONG.
-- [ ] Listar publicamente só os animais disponíveis para adoção.
-- [ ] Adicionar busca e filtros por espécie e personalidade.
-- [ ] Criar a página pública individual do animal.
-- [ ] Exibir contato por WhatsApp na página do animal.
-- [ ] Criar o formulário público de interesse em adoção.
-- [ ] Criar o registro do pedido de adoção por animal e tenant.
-- [ ] Permitir aprovar ou rejeitar o pedido de adoção pela equipe.
-- [ ] Impedir a exibição pública de dados de quem apenas demonstrou interesse.
+- [x] Expor o perfil público da ONG pelo subdomínio.
+- [x] Adicionar descrição pública e dados de apresentação da ONG.
+- [x] Listar publicamente só os animais disponíveis para adoção.
+- [x] Adicionar busca e filtros por espécie e personalidade.
+- [x] Criar a página pública individual do animal.
+- [x] Exibir contato por WhatsApp na página do animal.
+- [x] Criar o formulário público de interesse em adoção.
+- [x] Criar o registro do pedido de adoção por animal e tenant.
+- [x] Permitir aprovar ou rejeitar o pedido de adoção pela equipe.
+- [x] Impedir a exibição pública de dados de quem apenas demonstrou interesse.
 
 ## Fase 3 — Captação sem pagamento online
 
@@ -82,3 +82,4 @@
 - 2026-12: Decididas as três frentes, sem pagamentos online e com subdomínio por ONG.
 - 2026-12: Fase 0 concluída — PrismaService ligado à aplicação, tenant resolvido pelo subdomínio com fallback para desenvolvimento local (header `x-tenant-slug`, `?tenant=` e `DEFAULT_TENANT_SLUG`), autenticação por ONG com papéis ADMIN e MEMBER, validação nos DTOs de entrada, UUIDs nos parâmetros de rota e unicidades de usuário por tenant.
 - 2026-12: Fase 1 concluída — CRUD real de animais e lares temporários com isolamento por tenant, gestão de usuários da ONG restrita a ADMIN, status, vacina, castração, observações de saúde e fotos por URL no animal, vínculo com lar temporário e responsável, e painel com contagens por status e espécie.
+- 2026-12: Fase 2 concluída — perfil público da ONG por subdomínio, vitrine apenas com animais disponíveis, busca e filtros por espécie/personalidade, página pública do animal com contato de WhatsApp, formulário de interesse com registro de pedido de adoção e aprovação/rejeição pela equipe (aprovar marca o animal como adotado); dados de quem demonstrou interesse nunca são expostos publicamente.

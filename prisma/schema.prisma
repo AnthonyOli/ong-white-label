@@ -13,15 +13,19 @@ datasource db {
 }
 
 model Tenant {
-  id        String   @id @default(uuid())
-  slug      String   @unique
-  name      String
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id          String   @id @default(uuid())
+  slug        String   @unique
+  name        String
+  description String?
+  whatsapp    String?
+  email       String?
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
 
-  users       User[]
-  animals     Animals[]
-  fosterHomes FosterHome[]
+  users            User[]
+  animals          Animals[]
+  fosterHomes      FosterHome[]
+  adoptionRequests AdoptionRequest[]
 
   @@map("tenant")
 }
@@ -62,10 +66,11 @@ model Animals {
   healthNotes  String?        @map("health_notes")
   photos       String[]       @default([])
 
-  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  fosterHome FosterHome? @relation(fields: [fosterHomeId], references: [id], onDelete: SetNull)
-  createdAt  DateTime    @default(now()) @map("created_at")
-  updatedAt  DateTime    @updatedAt @map("updated_at")
+  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  fosterHome       FosterHome?       @relation(fields: [fosterHomeId], references: [id], onDelete: SetNull)
+  adoptionRequests AdoptionRequest[]
+  createdAt        DateTime          @default(now()) @map("created_at")
+  updatedAt        DateTime          @updatedAt @map("updated_at")
 
   @@index([tenantId, status])
   @@index([tenantId, specie])
@@ -124,4 +129,30 @@ enum AnimalStatus {
   AVAILABLE
   ADOPTED
   IN_FOSTER
+}
+
+model AdoptionRequest {
+  id             String         @id @default(uuid())
+  tenantId       String         @map("tenant_id")
+  animalId       String         @map("animal_id")
+  requesterName  String         @map("requester_name")
+  requesterPhone String         @map("requester_phone")
+  requesterEmail String?        @map("requester_email")
+  message        String?
+  status         AdoptionStatus @default(PENDING)
+  createdAt      DateTime       @default(now()) @map("created_at")
+  updatedAt      DateTime       @updatedAt @map("updated_at")
+
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  animal Animals @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, status])
+  @@index([animalId])
+  @@map("adoption_requests")
+}
+
+enum AdoptionStatus {
+  PENDING
+  APPROVED
+  REJECTED
 }
