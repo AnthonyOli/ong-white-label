@@ -1,118 +1,140 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# ONG White Label
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+Plataforma multi-tenant para ONGs: cada organização tem seus dados isolados pelo `slug` do tenant, resolvido pelo subdomínio da URL. Reúne três frentes — gestão interna da ONG, vitrine pública dos animais para adoção e captação de recursos sem pagamento online (chave Pix exibida e valores registrados manualmente).
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+Stack: NestJS 12 com TypeScript (ESM), Prisma 7 + PostgreSQL, Jest (unitário e e2e), `@nestjs/swagger` para OpenAPI e `@faker-js/faker` no seed. O projeto já vem instrumentado com NestJS Observe em `src/app.module.ts` (configure suas chaves `appKey`/`appSecret` para ativar a telemetria).
 
-## Description
+## Pré-requisitos
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+- Node.js 22+
+- PostgreSQL acessível
 
-## Project setup
+## Setup
 
 ```bash
-$ npm install
+npm install        # postinstall roda `prisma generate`
 ```
 
-## Compile and run the project
+Crie um arquivo `.env` na raiz com a conexão do banco:
 
 ```bash
-# development
-$ npm run start
-
-# watch mode
-$ npm run start:dev
-
-# production mode
-$ npm run start:prod
+DATABASE_URL="postgresql://usuario:senha@localhost:5432/ong"
 ```
 
-## Run tests
+Crie as tabelas a partir das migrações versionadas:
 
 ```bash
-# unit tests
-$ npm run test
-
-# e2e tests
-$ npm run test:e2e
-
-# test coverage
-$ npm run test:cov
+npx prisma migrate dev
 ```
 
-## Deployment
+(Sem banco disponível no momento, dá para validar o schema com `npx prisma validate`.)
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Opcional: popular o banco com dados de demonstração para todas as tabelas (2 ONGs com usuários, animais, lares, pedidos de adoção, patrocinadores, campanhas e doações):
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run seed
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+O seed usa o `PasswordService` real e imprime ao final o slug, o e-mail ADMIN e a senha demo de cada ONG (por padrão, usuário `admin@<slug>.org` com a senha impressa no log). Ele é idempotente: reexecutar apaga e recria apenas as ONGs que ele mesmo cria. Não rode o seed em banco compartilhado ou de produção — a senha demo é conhecida.
 
-## Observability
+## Tenant por subdomínio
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+O tenant é resolvido **apenas** pelo subdomínio da URL: o primeiro rótulo do host é o `slug` da ONG (`<slug>.dominio`). Não há fallback por header, query ou variável de ambiente; sem subdomínio válido, as rotas respondem `404 Tenant não encontrado`. As únicas exceções são `GET /` e `POST /tenant` (cadastro de ONG), além das rotas de documentação do Swagger.
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+Em desenvolvimento local, `localhost` puro não resolve tenant. Acesse a API por um subdomínio local:
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+```bash
+# /etc/hosts: 127.0.0.1 minha-ong.localhost
+# depois:              http://minha-ong.localhost:3000/public/profile
 
-This project is already instrumented. Create a free account at [observe.nestjs.com](https://observe.nestjs.com), add an application, and paste the generated app key and secret into the `ObserveModule.forRoot()` call in `src/app.module.ts`.
+# sem mexer no /etc/hosts (curl):
+curl --resolve minha-ong.localhost:3000:127.0.0.1 \
+  http://minha-ong.localhost:3000/public/profile
+```
 
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+Pré-requisito: existir um tenant cadastrado com aquele `slug` (via `POST /tenant` ou pelo seed).
 
-## Resources
+## Rodando
 
-Check out a few resources that may come in handy when working with NestJS:
+```bash
+npm run start:dev   # watch mode
+npm run start       # boot normal
+npm run build       # compila para dist/
+npm run start:prod  # node dist/main
+```
 
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
+A porta é `PORT` (padrão: `3000`).
 
-## Support
+## Autenticação
 
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
+Usuários são por ONG: `POST /auth/register` e `POST /auth/login` (sob o subdomínio da ONG) geram um JWT Bearer com `sub`, `email`, `role` e `tenantId`. As rotas internas exigem `Authorization: Bearer <token>` válido do mesmo tenant, com papéis `ADMIN` e `MEMBER` aplicados por `@Roles`/`RolesGuard` (a gestão de usuários é restrita a ADMIN; exclusões de animais, lares, campanhas e patrocinadores também são ADMIN).
 
-## Stay in touch
+Senhas: hash scrypt assíncrono com parâmetros explícitos gravados no hash (N=131072, r=8, p=1), mínimo de 8 caracteres no cadastro/criação, rehash automático no login quando o hash está em formato ou custo antigo, e limite de 5 falhas de login por tenant+e-mail a cada 15 minutos (depois disso, `429`).
 
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
+## Funcionalidades
 
-## License
+### Gestão interna (autenticada, por ONG)
 
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+- CRUD de animais com isolamento por tenant, status (`AVAILABLE`, `ADOPTED`, `IN_FOSTER`), espécie e personalidades, dados de saúde simples (vacina, castração, observações) e fotos por URLs cadastradas pela equipe.
+- Vínculo do animal ao lar temporário e ao responsável; CRUD de lares temporários.
+- Gestão de usuários da ONG (somente ADMIN) e painel com contagens por status e espécie (`GET /animals/dashboard`).
+
+### Vitrine pública (sem autenticação, por subdomínio)
+
+- Perfil público da ONG e listagem somente de animais disponíveis para adoção, com busca por texto e filtros por espécie e personalidade.
+- Página pública individual do animal, com contato por WhatsApp da ONG.
+- Formulário público de interesse em adoção, que cria um pedido vinculado ao animal e ao tenant; a equipe aprova ou rejeita em `PATCH /adoption-requests/:id/status` (aprovar marca o animal como adotado). Dados de quem demonstrou interesse nunca são expostos publicamente.
+
+### Captação (sem pagamento online)
+
+- Patrocinadores cadastrados manualmente pela equipe, com valor mensal prometido e animal apadrinhado opcional; mural público exibe apenas quem autorizou (`showPublic`).
+- Campanhas com meta pública e chave Pix da ONG exibida (sem integração de pagamento), registro manual de valores recebidos e prestação de contas pública apenas com os totais por campanha.
+
+## Documentação da API (Swagger/OpenAPI)
+
+Com a aplicação rodando (fora de produção):
+
+- UI interativa: `GET /api/docs`
+- JSON OpenAPI 3: `GET /api/docs-json`
+- Download para importar no Postman (Import → OpenAPI), Insomnia etc.: `GET /api/docs/download` (arquivo `ong-white-label.openapi.json`, gerado em memória pelo ponto único `src/swagger.ts`, sem arquivo versionado)
+
+O schema declara o scheme Bearer JWT e indica o acesso por subdomínio. A exposição é controlada por `SWAGGER_ENABLED`: `true`/`false` força o comportamento; sem a variável, a documentação fica aberta fora de produção e desligada em produção (sem UI registrada e com o download respondendo `404`).
+
+## Banco de dados
+
+O schema (`prisma/schema.prisma`) tem oito modelos: `Tenant`, `User`, `Animals`, `FosterHome`, `AdoptionRequest`, `Sponsor`, `Campaign` e `Donation`. Todos os `id` são UUID v7 (`@default(uuid(7))`, ordenáveis no tempo), gerados pelo cliente Prisma — as colunas são TEXT sem default no banco, então trocas de versão do UUID não exigem migration. Migrações ficam em `prisma/migrations/` e a config do CLI em `prisma7.config.ts`.
+
+## Testes e lint
+
+Jest em modo ESM (VM modules) com ts-jest é o runner único; a cobertura usa o provider `v8`. Os e2e sobem a aplicação com mock de `PrismaService`, sem precisar de banco.
+
+```bash
+npm run test        # unitários (src/**/*.spec.ts)
+npm run test:e2e    # e2e HTTP (test/*.e2e-spec.ts)
+npm run test:cov    # unitários com cobertura v8
+npm run lint        # oxlint type-aware em src/ e test/
+npm run build       # nest build
+```
+
+## Variáveis de ambiente
+
+| Variável           | Obrigatória | Descrição                                                                 |
+| ------------------ | ----------- | ------------------------------------------------------------------------- |
+| `DATABASE_URL`     | Sim         | Conexão PostgreSQL usada pelo Prisma e pelo seed.                         |
+| `PORT`             | Não         | Porta da aplicação (padrão: `3000`).                                      |
+| `SWAGGER_ENABLED`  | Não         | `true`/`false` para forçar a documentação; sem ela, aberta fora de produção e desligada em produção. |
+
+## Estrutura
+
+- `src/` — módulos por domínio (`auth`, `tenant`, `users`, `animals`, `foster-homes`, `adoptions`, `campaigns`, `sponsors`, `public`), guards/decorators comuns em `src/common/`, middleware de tenant em `src/middlewares/`, Prisma em `src/prisma/` e o ponto único do OpenAPI em `src/swagger.ts`.
+- `prisma/` — `schema.prisma`, `migrations/` e `seed.ts` (Faker).
+- `test/` — e2e HTTP (app, tenant por subdomínio e Swagger).
+- `TODO.md` — decisões registradas, estado por fase e registro de progresso; é a fonte do que já foi concluído e do que está fora de escopo.
+
+## Fora de escopo por enquanto
+
+Pagamento online/Pix automático, upload de fotos para armazenamento próprio, notificações automáticas e termo de adoção digital com assinatura — detalhados em [TODO.md](TODO.md).
+
+## Licença
+
+Projeto privado (`UNLICENSED` no `package.json`).
