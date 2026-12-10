@@ -35,4 +35,9 @@ export class CreateTenantDto {
   @IsOptional()
   @IsEmail()
   email?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(255)
+  pixKey?: string;
 }

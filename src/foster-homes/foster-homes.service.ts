@@ -22,7 +22,16 @@ export class FosterHomesService {
   async create(tenantId: string, dto: CreateFosterHomeDto) {
     await this.assertResponsibleInTenant(tenantId, dto.responsibleId);
     return this.prisma.fosterHome.create({
-      data: { ...dto, tenantId },
+      data: {
+        tenantId,
+        name: dto.name,
+        coordinates: dto.coordinates,
+        street: dto.street,
+        number: dto.number,
+        state: dto.state,
+        country: dto.country,
+        responsibleId: dto.responsibleId,
+      },
       include: fosterHomeInclude,
     });
   }

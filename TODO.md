@@ -14,12 +14,12 @@
 - [x] Schema Prisma e migrações de `Tenant`, `User`, `Animals` e `FosterHome`.
 - [x] Rotas CRUD geradas para tenant, animals e sponsors.
 - [x] Rota raiz que retorna `Hello World!`.
-- [ ] Services ainda retornam strings fixas do template.
-- [ ] DTOs e entities ainda estão vazios e sem validação.
+- [x] Services ainda retornam strings fixas do template.
+- [x] DTOs e entities ainda estão vazios e sem validação.
 - [x] Aplicação ainda não está ligada ao banco com Prisma.
 - [x] Middleware de tenant existe, mas não está ligado a nenhum módulo.
 - [x] `User` e `FosterHome` ainda não têm módulo, controller nem service.
-- [ ] `Sponsors` ainda não tem modelo no banco.
+- [x] `Sponsors` ainda não tem modelo no banco.
 
 ## Fase 0 — Fundação
 
@@ -60,14 +60,14 @@
 
 ## Fase 3 — Captação sem pagamento online
 
-- [ ] Criar o modelo de sponsors e padrinhos no banco.
-- [ ] Permitir o cadastro manual de sponsors pela equipe da ONG.
-- [ ] Registrar valor mensal prometido e animal apadrinhado, se houver.
-- [ ] Exibir mural público de apoiadores apenas com quem autorizar.
-- [ ] Criar campanhas de doação com meta pública.
-- [ ] Exibir a chave Pix da ONG, sem integração de pagamento.
-- [ ] Registrar manualmente os valores recebidos das campanhas.
-- [ ] Publicar a prestação de contas a partir dos registros manuais.
+- [x] Criar o modelo de sponsors e padrinhos no banco.
+- [x] Permitir o cadastro manual de sponsors pela equipe da ONG.
+- [x] Registrar valor mensal prometido e animal apadrinhado, se houver.
+- [x] Exibir mural público de apoiadores apenas com quem autorizar.
+- [x] Criar campanhas de doação com meta pública.
+- [x] Exibir a chave Pix da ONG, sem integração de pagamento.
+- [x] Registrar manualmente os valores recebidos das campanhas.
+- [x] Publicar a prestação de contas a partir dos registros manuais.
 
 ## Fora do escopo por enquanto
 
@@ -83,3 +83,4 @@
 - 2026-12: Fase 0 concluída — PrismaService ligado à aplicação, tenant resolvido pelo subdomínio com fallback para desenvolvimento local (header `x-tenant-slug`, `?tenant=` e `DEFAULT_TENANT_SLUG`), autenticação por ONG com papéis ADMIN e MEMBER, validação nos DTOs de entrada, UUIDs nos parâmetros de rota e unicidades de usuário por tenant.
 - 2026-12: Fase 1 concluída — CRUD real de animais e lares temporários com isolamento por tenant, gestão de usuários da ONG restrita a ADMIN, status, vacina, castração, observações de saúde e fotos por URL no animal, vínculo com lar temporário e responsável, e painel com contagens por status e espécie.
 - 2026-12: Fase 2 concluída — perfil público da ONG por subdomínio, vitrine apenas com animais disponíveis, busca e filtros por espécie/personalidade, página pública do animal com contato de WhatsApp, formulário de interesse com registro de pedido de adoção e aprovação/rejeição pela equipe (aprovar marca o animal como adotado); dados de quem demonstrou interesse nunca são expostos publicamente.
+- 2026-12: Fase 3 concluída — sponsors e padrinhos no banco com cadastro manual pela equipe, valor mensal prometido e animal apadrinhado opcionais, mural público apenas com apoiadores que autorizaram, campanhas com meta pública e chave Pix exibida sem integração de pagamento, valores recebidos registrados manualmente e prestação de contas pública somente com totais por campanha.

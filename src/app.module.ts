@@ -5,6 +5,7 @@ import { AppService } from './app.service.js';
 import { AdoptionsModule } from './adoptions/adoptions.module.js';
 import { AnimalsModule } from './animals/animals.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CampaignsModule } from './campaigns/campaigns.module.js';
 import { FosterHomesModule } from './foster-homes/foster-homes.module.js';
 import { PublicModule } from './public/public.module.js';
 import { TenantMiddleware } from './middlewares/tenant.middleware.js';
@@ -30,6 +31,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     FosterHomesModule,
     UsersModule,
     AdoptionsModule,
+    CampaignsModule,
     PublicModule,
     TenantModule,
     SponsorsModule,

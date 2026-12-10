@@ -6,6 +6,7 @@ import {
   Personality,
   Specie,
 } from '../generated/prisma/enums.js';
+import { CampaignsService } from '../campaigns/campaigns.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PublicService } from './public.service.js';
 
@@ -19,6 +20,9 @@ describe('PublicService', () => {
     adoptionRequest: {
       create: vi.fn(),
     },
+    sponsor: {
+      findMany: vi.fn(),
+    },
   };
 
   const tenant = {
@@ -28,6 +32,7 @@ describe('PublicService', () => {
     description: 'Descrição pública',
     whatsapp: '+55 11 99999-0000',
     email: 'contato@ong.org',
+    pixKey: 'ong@pix.example',
     createdAt: new Date(),
     updatedAt: new Date(),
   } as Tenant;
@@ -38,6 +43,13 @@ describe('PublicService', () => {
       providers: [
         PublicService,
         { provide: PrismaService, useValue: prismaMock },
+        {
+          provide: CampaignsService,
+          useValue: {
+            listPublicCampaigns: vi.fn(),
+            getPublicAccountability: vi.fn(),
+          },
+        },
       ],
     }).compile();
 
@@ -52,7 +64,7 @@ describe('PublicService', () => {
     const profile = service.getProfile(tenant);
 
     expect(Object.keys(profile).sort()).toEqual(
-      ['description', 'email', 'id', 'name', 'slug', 'whatsapp'].sort(),
+      ['description', 'email', 'id', 'name', 'pixKey', 'slug', 'whatsapp'].sort(),
     );
   });
 
@@ -132,6 +144,22 @@ describe('PublicService', () => {
     expect(call.select).not.toHaveProperty('requesterPhone');
     expect(call.select).not.toHaveProperty('requesterName');
     expect(result).not.toHaveProperty('requesterPhone');
+  });
+
+  it('listSupporters only lists active sponsors who authorized display', async () => {
+    prismaMock.sponsor.findMany.mockResolvedValue([]);
+
+    await service.listSupporters('tenant-1');
+
+    const call = prismaMock.sponsor.findMany.mock.calls[0][0];
+    expect(call.where).toEqual({
+      tenantId: 'tenant-1',
+      active: true,
+      showPublic: true,
+    });
+    expect(call.select).not.toHaveProperty('email');
+    expect(call.select).not.toHaveProperty('phone');
+    expect(call.select).not.toHaveProperty('monthlyAmount');
   });
 
   it('createAdoptionRequest rejects animals that are not available', async () => {

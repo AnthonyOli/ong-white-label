@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Prisma, Tenant } from '../generated/prisma/client.js';
 import { AnimalStatus } from '../generated/prisma/enums.js';
+import { CampaignsService } from '../campaigns/campaigns.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateAdoptionRequestDto } from './dto/create-adoption-request.dto.js';
 import { ListPublicAnimalsQueryDto } from './dto/list-public-animals-query.dto.js';
@@ -37,7 +38,10 @@ function buildWhatsAppUrl(
 
 @Injectable()
 export class PublicService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly campaignsService: CampaignsService,
+  ) {}
 
   getProfile(tenant: Tenant) {
     return {
@@ -47,7 +51,30 @@ export class PublicService {
       description: tenant.description,
       whatsapp: tenant.whatsapp,
       email: tenant.email,
+      pixKey: tenant.pixKey,
     };
+  }
+
+  async listSupporters(tenantId: string) {
+    return this.prisma.sponsor.findMany({
+      where: { tenantId, active: true, showPublic: true },
+      select: {
+        id: true,
+        name: true,
+        animal: {
+          select: { id: true, name: true, specie: true, photos: true },
+        },
+      },
+      orderBy: { name: 'asc' },
+    });
+  }
+
+  listPublicCampaigns(tenant: Tenant) {
+    return this.campaignsService.listPublicCampaigns(tenant);
+  }
+
+  getPublicAccountability(tenant: Tenant) {
+    return this.campaignsService.getPublicAccountability(tenant.id);
   }
 
   async listAnimals(tenantId: string, query: ListPublicAnimalsQueryDto) {

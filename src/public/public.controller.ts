@@ -38,6 +38,21 @@ export class PublicController {
     return this.publicService.getAnimal(tenant, id);
   }
 
+  @Get('supporters')
+  listSupporters(@CurrentTenant() tenant: Tenant) {
+    return this.publicService.listSupporters(tenant.id);
+  }
+
+  @Get('campaigns')
+  listPublicCampaigns(@CurrentTenant() tenant: Tenant) {
+    return this.publicService.listPublicCampaigns(tenant);
+  }
+
+  @Get('accountability')
+  getPublicAccountability(@CurrentTenant() tenant: Tenant) {
+    return this.publicService.getPublicAccountability(tenant);
+  }
+
   @Post('animals/:id/adoption-requests')
   createAdoptionRequest(
     @CurrentTenant() tenant: Tenant,
