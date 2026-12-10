@@ -125,6 +125,15 @@ Correção do hash de senhas de usuários, na branch `feat/password-hash-hardeni
 - [x] Exigir senha mínima de 8 caracteres no registro e na criação de usuários; o login não exige mínimo, para senhas antigas continuarem entrando e serem migradas no rehash.
 - [x] Cobrir formato novo/legado, `needsRehash`, throttle (limite, limpeza no sucesso e expiração da janela) e rehash/bloqueio no login com testes unitários; `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` verdes.
 
+## Banco — IDs em UUID v7
+
+Troca dos IDs de todas as tabelas de UUID v4 para UUID v7 (ordenável no tempo), na branch `feat/uuidv7-ids`:
+
+- [x] Trocar `@default(uuid())` por `@default(uuid(7))` nos `id` de `Tenant`, `User`, `Animals`, `FosterHome`, `AdoptionRequest`, `Sponsor`, `Campaign` e `Donation` no `schema.prisma`.
+- [x] Confirmar com `prisma migrate diff` que a troca é só no cliente (colunas TEXT sem default no banco): diff vazio, nenhuma migration SQL nova.
+- [x] Regenerar o client (`prisma generate`; `src/generated/` é gitignored e sai no postinstall) e comprovar geração real contra o banco local: insert de tenant de sonda gerou id com nibble de versão 7 e variante RFC 4122, com a linha removida em seguida.
+- [x] Validar `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
+
 ## Fora do escopo por enquanto
 
 - [ ] Pagamento online, Pix automático e cobrança recorrente.
@@ -145,3 +154,4 @@ Correção do hash de senhas de usuários, na branch `feat/password-hash-hardeni
 - 2026-12: Criado o marco de documentação Swagger/OpenAPI neste arquivo (17 tasks ainda não implementadas): setup com `@nestjs/swagger`, UI, anotação de controllers/DTOs, isenção do `TenantMiddleware` e endpoint de download do documento para importar como collection em clientes HTTP como o Postman.
 - 2026-12: Marco de documentação concluído (exceto a importação real no Postman, pendente de teste manual): `@nestjs/swagger` 12.1.3 com ponto único em `src/swagger.ts`, UI em `/api/docs`, download OpenAPI 3 em `/api/docs/download`, controllers e DTOs anotados com bearer apenas nas rotas protegidas, tenant documentado por header/query e desligamento por `SWAGGER_ENABLED` fora de desenvolvimento; `npm run build`, `npm run lint`, `npm test` (79 testes) e `npm run test:e2e` (11 testes) verdes.
 - 2026-12: Hash de senhas reforçado na branch `feat/password-hash-hardening` — scrypt assíncrono com N=131072/r=8/p=1 gravados no hash, verificação do formato legado com rehash oportunístico no login, throttle de 5 falhas por tenant+e-mail em 15 minutos com 429, e senha mínima de 8 no cadastro/criação (login sem mínimo para migrar senhas antigas); `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
+- 2026-12: IDs de todas as tabelas trocados para UUID v7 na branch `feat/uuidv7-ids` — `@default(uuid(7))` nos oito modelos do `schema.prisma`, sem migration SQL (geração é do cliente Prisma e as colunas são TEXT sem default; `prisma migrate diff` vazio), com geração real comprovada contra o banco local; `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
