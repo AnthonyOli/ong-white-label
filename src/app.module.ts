@@ -1,10 +1,13 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { createObserveModule } from '@nestjs/observe';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AnimalsModule } from './animals/animals.module.js';
-import { TenantModule } from './tenant/tenant.module.js';
+import { AuthModule } from './auth/auth.module.js';
+import { TenantMiddleware } from './middlewares/tenant.middleware.js';
+import { PrismaModule } from './prisma/prisma.module.js';
 import { SponsorsModule } from './sponsors/sponsors.module.js';
+import { TenantModule } from './tenant/tenant.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
 
@@ -17,6 +20,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       appSecret: 'YOUR_APP_SECRET',
       serviceId: 'ong-white-label',
     }),
+    PrismaModule,
+    AuthModule,
     AnimalsModule,
     TenantModule,
     SponsorsModule,
@@ -24,4 +29,8 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(TenantMiddleware).forRoutes('*');
+  }
+}

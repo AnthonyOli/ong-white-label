@@ -5,7 +5,7 @@
 
 generator client {
   provider = "prisma-client"
-  output   = "../generated/prisma"
+  output   = "../src/generated/prisma"
 }
 
 datasource db {
@@ -28,9 +28,9 @@ model Tenant {
 
 model User {
   id        String   @id @default(uuid())
-  email     String   @unique
+  email     String
   password  String
-  cpf       String   @unique
+  cpf       String
   name      String?
   role      Role     @default(MEMBER)
   active    Boolean  @default(true)
@@ -42,6 +42,7 @@ model User {
   fosterHomes FosterHome[]
 
   @@unique([tenantId, email])
+  @@unique([tenantId, cpf])
   @@index([tenantId])
   @@map("users")
 }
@@ -68,7 +69,7 @@ model FosterHome {
   id            String  @id @default(uuid())
   name          String
   coordinates   String
-  stree         String
+  street        String
   number        String
   state         String
   country       String
