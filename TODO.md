@@ -134,6 +134,15 @@ Troca dos IDs de todas as tabelas de UUID v4 para UUID v7 (ordenável no tempo),
 - [x] Regenerar o client (`prisma generate`; `src/generated/` é gitignored e sai no postinstall) e comprovar geração real contra o banco local: insert de tenant de sonda gerou id com nibble de versão 7 e variante RFC 4122, com a linha removida em seguida.
 - [x] Validar `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
 
+## Banco — seed com Faker
+
+Seeders para todas as tabelas com `@faker-js/faker`, na branch `feat/seed-faker`:
+
+- [x] Criar `prisma/seed.ts` (rodado com `tsx`, novo devDependency junto do Faker) cobrindo as oito tabelas: 2 ONGs com grafo completo por ONG — 1 ADMIN + 2 usuários, 2 lares, 6 animais (3 disponíveis, 2 em lar, 1 adotado), pedidos de adoção coerentes (aprovado para o adotado, pendentes para disponíveis), 3 patrocinadores, 2 campanhas (ativa e finalizada) e 6 doações.
+- [x] Usar o `PasswordService` real para o hash da senha demo conhecida (`senha12345`, impressa com o e-mail ADMIN de cada ONG) e gerar CPF com dígitos verificadores válidos, já que o Faker não tem gerador de CPF.
+- [x] Tornar o seed idempotente: semente fixa do Faker (`faker.seed`) para slugs estáveis e remoção prévia das ONGs do seed por slug (cascade limpa o grafo) antes de recriar; o seed falha se alguma tabela terminar vazia.
+- [x] Ligar `npm run seed` e `migrations.seed` no `prisma7.config.ts` (valido também via `npx prisma db seed`), executar três vezes contra o banco local com contagens estáveis (2/6/12/4/6/6/4/12 por tabela) e manter build, lint, testes e e2e verdes.
+
 ## Fora do escopo por enquanto
 
 - [ ] Pagamento online, Pix automático e cobrança recorrente.
@@ -155,3 +164,4 @@ Troca dos IDs de todas as tabelas de UUID v4 para UUID v7 (ordenável no tempo),
 - 2026-12: Marco de documentação concluído (exceto a importação real no Postman, pendente de teste manual): `@nestjs/swagger` 12.1.3 com ponto único em `src/swagger.ts`, UI em `/api/docs`, download OpenAPI 3 em `/api/docs/download`, controllers e DTOs anotados com bearer apenas nas rotas protegidas, tenant documentado por header/query e desligamento por `SWAGGER_ENABLED` fora de desenvolvimento; `npm run build`, `npm run lint`, `npm test` (79 testes) e `npm run test:e2e` (11 testes) verdes.
 - 2026-12: Hash de senhas reforçado na branch `feat/password-hash-hardening` — scrypt assíncrono com N=131072/r=8/p=1 gravados no hash, verificação do formato legado com rehash oportunístico no login, throttle de 5 falhas por tenant+e-mail em 15 minutos com 429, e senha mínima de 8 no cadastro/criação (login sem mínimo para migrar senhas antigas); `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
 - 2026-12: IDs de todas as tabelas trocados para UUID v7 na branch `feat/uuidv7-ids` — `@default(uuid(7))` nos oito modelos do `schema.prisma`, sem migration SQL (geração é do cliente Prisma e as colunas são TEXT sem default; `prisma migrate diff` vazio), com geração real comprovada contra o banco local; `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
+- 2026-12: Seeders com `@faker-js/faker` na branch `feat/seed-faker` — `prisma/seed.ts` via `tsx` (scripts `npm run seed` e `prisma db seed` ligados no `prisma7.config.ts`) populando as oito tabelas com duas ONGs de grafo completo e coerente, senha demo conhecida pelo `PasswordService` real, CPF com dígitos verificadores e reexecução idempotente por slug; executado três vezes contra o banco local com contagens estáveis e gates verdes.
