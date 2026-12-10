@@ -38,7 +38,7 @@ export class UsersService {
           cpf: dto.cpf,
           name: dto.name,
           role: dto.role ?? Role.MEMBER,
-          password: this.passwords.hash(dto.password),
+          password: await this.passwords.hash(dto.password),
         },
         select: userSelect,
       });
@@ -80,7 +80,7 @@ export class UsersService {
         data: {
           ...rest,
           ...(password
-            ? { password: this.passwords.hash(password) }
+            ? { password: await this.passwords.hash(password) }
             : {}),
         },
         select: userSelect,
