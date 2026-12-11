@@ -2,7 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { Prisma } from '../generated/prisma/client.js';
 import type { Tenant } from '../generated/prisma/client.js';
-import { CampaignStatus } from '../generated/prisma/enums.js';
+import { CampaignStatus, Specie } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CampaignsService } from './campaigns.service.js';
 import { jest } from '@jest/globals';
@@ -25,6 +25,13 @@ describe('CampaignsService', () => {
     sponsor: {
       findFirst: jest.fn(),
     },
+    animals: {
+      count: jest.fn(),
+    },
+    campaignAnimal: {
+      createMany: jest.fn(),
+      deleteMany: jest.fn(),
+    },
   };
 
   const campaignRecord = (overrides: Record<string, unknown> = {}) => ({
@@ -39,6 +46,7 @@ describe('CampaignsService', () => {
     endsAt: null,
     createdAt: new Date(),
     updatedAt: new Date(),
+    animals: [],
     ...overrides,
   });
 
@@ -72,9 +80,8 @@ describe('CampaignsService', () => {
   });
 
   it('createCampaign converts the goal to Decimal', async () => {
-    prismaMock.campaign.create.mockImplementation(
-      async ({ data }: { data: Record<string, unknown> }) =>
-        campaignRecord(data),
+    prismaMock.campaign.create.mockImplementation(async () =>
+      campaignRecord(),
     );
 
     await service.createCampaign('tenant-1', {
@@ -86,6 +93,91 @@ describe('CampaignsService', () => {
     const data = prismaMock.campaign.create.mock.calls[0][0].data;
     expect(data.goal).toBeInstanceOf(Prisma.Decimal);
     expect(data.goal.toString()).toBe('150.75');
+  });
+
+  it('createCampaign links animals from the same tenant', async () => {
+    prismaMock.animals.count.mockResolvedValue(2);
+    prismaMock.campaign.create.mockImplementation(async () =>
+      campaignRecord(),
+    );
+
+    const result = await service.createCampaign('tenant-1', {
+      title: 'Campanha',
+      description: 'Desc',
+      goal: 100,
+      animalIds: ['animal-1', 'animal-2'],
+    });
+
+    expect(prismaMock.animals.count).toHaveBeenCalledWith({
+      where: { id: { in: ['animal-1', 'animal-2'] }, tenantId: 'tenant-1' },
+    });
+    const data = prismaMock.campaign.create.mock.calls[0][0].data;
+    expect(data.animals.createMany.data).toEqual([
+      { tenantId: 'tenant-1', animalId: 'animal-1' },
+      { tenantId: 'tenant-1', animalId: 'animal-2' },
+    ]);
+    expect(result.animals).toEqual([]);
+  });
+
+  it('createCampaign rejects animals from another tenant', async () => {
+    prismaMock.animals.count.mockResolvedValue(0);
+
+    await expect(
+      service.createCampaign('tenant-1', {
+        title: 'Campanha',
+        description: 'Desc',
+        goal: 100,
+        animalIds: ['animal-de-outra-ong'],
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(prismaMock.campaign.create).not.toHaveBeenCalled();
+  });
+
+  it('updateCampaign replaces the animal list', async () => {
+    prismaMock.campaign.findFirst.mockResolvedValue(campaignRecord());
+    prismaMock.animals.count.mockResolvedValue(1);
+    prismaMock.campaign.update.mockResolvedValue(campaignRecord());
+    prismaMock.donation.groupBy.mockResolvedValue([]);
+
+    await service.updateCampaign('tenant-1', 'campaign-1', {
+      animalIds: ['animal-1'],
+    });
+
+    expect(prismaMock.campaignAnimal.deleteMany).toHaveBeenCalledWith({
+      where: { campaignId: 'campaign-1', tenantId: 'tenant-1' },
+    });
+    expect(prismaMock.campaignAnimal.createMany).toHaveBeenCalledWith({
+      data: [
+        { tenantId: 'tenant-1', campaignId: 'campaign-1', animalId: 'animal-1' },
+      ],
+    });
+    expect(prismaMock.campaign.update.mock.calls[0][0].data).not.toHaveProperty(
+      'animalIds',
+    );
+  });
+
+  it('findOneCampaign exposes the linked animals', async () => {
+    prismaMock.campaign.findFirst.mockResolvedValue(
+      campaignRecord({
+        animals: [
+          {
+            animal: {
+              id: 'animal-1',
+              name: 'Rex',
+              specie: Specie.DOG,
+              photos: [],
+            },
+          },
+        ],
+      }),
+    );
+    prismaMock.donation.groupBy.mockResolvedValue([]);
+
+    const result = await service.findOneCampaign('tenant-1', 'campaign-1');
+
+    expect(result.animals).toEqual([
+      { id: 'animal-1', name: 'Rex', specie: Specie.DOG, photos: [] },
+    ]);
   });
 
   it('findAllCampaigns includes raised amount and progress', async () => {

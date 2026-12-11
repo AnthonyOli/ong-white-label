@@ -12,19 +12,20 @@ import { CreateDonationDto } from './dto/create-donation.dto.js';
 import { ListDonationsQueryDto } from './dto/list-donations-query.dto.js';
 import { UpdateCampaignDto } from './dto/update-campaign.dto.js';
 
-type CampaignRecord = {
-  id: string;
-  tenantId: string;
-  title: string;
-  description: string;
-  goal: Prisma.Decimal;
-  pixKey: string | null;
-  status: CampaignStatus;
-  startsAt: Date | null;
-  endsAt: Date | null;
-  createdAt: Date;
-  updatedAt: Date;
-};
+const campaignAnimalSelect = {
+  id: true,
+  name: true,
+  specie: true,
+  photos: true,
+} satisfies Prisma.AnimalsSelect;
+
+const campaignInclude = {
+  animals: { include: { animal: { select: campaignAnimalSelect } } },
+} satisfies Prisma.CampaignInclude;
+
+type CampaignWithAnimals = Prisma.CampaignGetPayload<{
+  include: typeof campaignInclude;
+}>;
 
 interface CampaignStats {
   raised: Prisma.Decimal;
@@ -37,6 +38,10 @@ export class CampaignsService {
 
   async createCampaign(tenantId: string, dto: CreateCampaignDto) {
     this.assertDateRange(dto.startsAt, dto.endsAt);
+    const animalIds = await this.assertAnimalsInTenant(
+      tenantId,
+      dto.animalIds,
+    );
     const campaign = await this.prisma.campaign.create({
       data: {
         tenantId,
@@ -47,7 +52,20 @@ export class CampaignsService {
         status: dto.status,
         startsAt: dto.startsAt ? new Date(dto.startsAt) : undefined,
         endsAt: dto.endsAt ? new Date(dto.endsAt) : undefined,
+        ...(animalIds.length > 0
+          ? {
+              animals: {
+                createMany: {
+                  data: animalIds.map((animalId) => ({
+                    tenantId,
+                    animalId,
+                  })),
+                },
+              },
+            }
+          : {}),
       },
+      include: campaignInclude,
     });
     return this.toCampaignResponse(campaign, {
       raised: new Prisma.Decimal(0),
@@ -58,6 +76,7 @@ export class CampaignsService {
   async findAllCampaigns(tenantId: string) {
     const campaigns = await this.prisma.campaign.findMany({
       where: { tenantId },
+      include: campaignInclude,
       orderBy: { createdAt: 'desc' },
     });
     const stats = await this.raisedByCampaign(
@@ -91,8 +110,8 @@ export class CampaignsService {
       dto.startsAt ?? campaign.startsAt?.toISOString(),
       dto.endsAt ?? campaign.endsAt?.toISOString(),
     );
-    const { goal, startsAt, endsAt, ...rest } = dto;
-    const updated = await this.prisma.campaign.update({
+    const { goal, startsAt, endsAt, animalIds, ...rest } = dto;
+    await this.prisma.campaign.update({
       where: { id },
       data: {
         ...rest,
@@ -103,6 +122,10 @@ export class CampaignsService {
         ...(endsAt ? { endsAt: new Date(endsAt) } : {}),
       },
     });
+    if (animalIds !== undefined) {
+      await this.replaceCampaignAnimals(tenantId, id, animalIds);
+    }
+    const updated = await this.findCampaignOrThrow(tenantId, id);
     const stats = await this.raisedByCampaign(tenantId, [id]);
     return this.toCampaignResponse(
       updated,
@@ -171,6 +194,7 @@ export class CampaignsService {
   async listPublicCampaigns(tenant: Tenant) {
     const campaigns = await this.prisma.campaign.findMany({
       where: { tenantId: tenant.id, status: CampaignStatus.ACTIVE },
+      include: campaignInclude,
       orderBy: { createdAt: 'desc' },
     });
     const stats = await this.raisedByCampaign(
@@ -189,6 +213,7 @@ export class CampaignsService {
   async getPublicAccountability(tenantId: string) {
     const campaigns = await this.prisma.campaign.findMany({
       where: { tenantId },
+      include: campaignInclude,
       orderBy: { createdAt: 'desc' },
     });
     const stats = await this.raisedByCampaign(
@@ -208,14 +233,55 @@ export class CampaignsService {
   private async findCampaignOrThrow(
     tenantId: string,
     id: string,
-  ): Promise<CampaignRecord> {
+  ): Promise<CampaignWithAnimals> {
     const campaign = await this.prisma.campaign.findFirst({
       where: { id, tenantId },
+      include: campaignInclude,
     });
     if (!campaign) {
       throw new NotFoundException('Campanha não encontrada');
     }
     return campaign;
+  }
+
+  private async assertAnimalsInTenant(
+    tenantId: string,
+    animalIds?: string[],
+  ): Promise<string[]> {
+    const uniqueIds = [...new Set(animalIds ?? [])];
+    if (uniqueIds.length === 0) {
+      return uniqueIds;
+    }
+    const count = await this.prisma.animals.count({
+      where: { id: { in: uniqueIds }, tenantId },
+    });
+    if (count !== uniqueIds.length) {
+      throw new BadRequestException('Animal não pertence a esta ONG');
+    }
+    return uniqueIds;
+  }
+
+  private async replaceCampaignAnimals(
+    tenantId: string,
+    campaignId: string,
+    animalIds: string[],
+  ): Promise<void> {
+    const uniqueIds = await this.assertAnimalsInTenant(
+      tenantId,
+      animalIds,
+    );
+    await this.prisma.campaignAnimal.deleteMany({
+      where: { campaignId, tenantId },
+    });
+    if (uniqueIds.length > 0) {
+      await this.prisma.campaignAnimal.createMany({
+        data: uniqueIds.map((animalId) => ({
+          tenantId,
+          campaignId,
+          animalId,
+        })),
+      });
+    }
   }
 
   private async raisedByCampaign(
@@ -257,12 +323,13 @@ export class CampaignsService {
   }
 
   private toCampaignResponse(
-    campaign: CampaignRecord,
+    campaign: CampaignWithAnimals,
     stats: CampaignStats,
     pixKey?: string | null,
   ) {
     return {
       ...campaign,
+      animals: campaign.animals.map((link) => link.animal),
       goal: campaign.goal.toString(),
       raised: stats.raised.toString(),
       donationsCount: stats.donationsCount,
