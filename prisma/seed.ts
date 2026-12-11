@@ -291,6 +291,18 @@ async function seedTenant(
   );
   counts.campaigns += campaigns.length;
 
+  const activeCampaign =
+    campaigns.find((campaign) => campaign.status === CampaignStatus.ACTIVE) ??
+    campaigns[0];
+  await prisma.campaignAnimal.createMany({
+    data: animals.slice(0, 2).map((animal) => ({
+      tenantId: tenant.id,
+      campaignId: activeCampaign.id,
+      animalId: animal.id,
+    })),
+    skipDuplicates: true,
+  });
+
   const donations = await Promise.all(
     campaigns.flatMap((campaign) =>
       [0, 1, 2].map((index) =>

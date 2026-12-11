@@ -25,6 +25,7 @@ model Tenant {
 
   users            User[]
   animals          Animals[]
+  campaignAnimals  CampaignAnimal[]
   fosterHomes      FosterHome[]
   adoptionRequests AdoptionRequest[]
   sponsors         Sponsor[]
@@ -75,6 +76,7 @@ model Animals {
   fosterHome       FosterHome?       @relation(fields: [fosterHomeId], references: [id], onDelete: SetNull)
   adoptionRequests AdoptionRequest[]
   sponsors         Sponsor[]
+  campaigns        CampaignAnimal[]
   createdAt        DateTime          @default(now()) @map("created_at")
   updatedAt        DateTime          @updatedAt @map("updated_at")
 
@@ -200,9 +202,25 @@ model Campaign {
 
   tenant    Tenant     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   donations Donation[]
+  animals   CampaignAnimal[]
 
   @@index([tenantId, status])
   @@map("campaigns")
+}
+
+model CampaignAnimal {
+  tenantId   String   @map("tenant_id")
+  campaignId String   @map("campaign_id")
+  animalId   String   @map("animal_id")
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  campaign Campaign @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+  animal   Animals  @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@id([campaignId, animalId])
+  @@index([tenantId, campaignId])
+  @@map("campaign_animals")
 }
 
 model Donation {

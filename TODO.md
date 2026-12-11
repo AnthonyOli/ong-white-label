@@ -72,6 +72,7 @@
 - [x] Exibir a chave Pix da ONG, sem integração de pagamento.
 - [x] Registrar manualmente os valores recebidos das campanhas.
 - [x] Publicar a prestação de contas a partir dos registros manuais.
+- [x] Associar um ou mais animais a cada campanha (relação N-N), com os animais visíveis nas respostas internas e na vitrine pública.
 
 ## Marco — Documentação Swagger/OpenAPI e download para Postman
 
