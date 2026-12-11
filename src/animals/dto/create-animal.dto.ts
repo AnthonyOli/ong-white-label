@@ -6,7 +6,6 @@ import {
   IsEnum,
   IsOptional,
   IsString,
-  IsUrl,
   IsUUID,
   MaxLength,
 } from 'class-validator';
@@ -68,10 +67,4 @@ export class CreateAnimalDto {
   @IsString()
   @MaxLength(2000)
   healthNotes?: string;
-
-  @ApiPropertyOptional({ type: [String] })
-  @IsOptional()
-  @IsArray()
-  @IsUrl({}, { each: true })
-  photos?: string[];
 }

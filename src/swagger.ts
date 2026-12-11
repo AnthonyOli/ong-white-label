@@ -6,8 +6,11 @@ import {
 } from '@nestjs/swagger';
 import { readFileSync } from 'node:fs';
 
+// O setup do Swagger monta middleware direto (fora do prefixo global),
+// por isso leva o caminho absoluto; o download é rota de controller
+// (sob o prefixo), por isso leva o caminho relativo.
 export const SWAGGER_PATH = 'api/docs';
-export const SWAGGER_DOWNLOAD_PATH = 'api/docs/download';
+export const SWAGGER_DOWNLOAD_PATH = 'docs/download';
 export const SWAGGER_JSON_FILENAME = 'ong-white-label.openapi.json';
 
 export const SWAGGER_TAGS = [
@@ -92,7 +95,7 @@ export function createOpenApiConfig(): Omit<OpenAPIObject, 'paths'> {
         bearerFormat: 'JWT',
         name: 'Authorization',
         in: 'header',
-        description: 'Token JWT obtido em POST /auth/login',
+        description: 'Token JWT obtido em POST /api/auth/login',
       },
       'bearer',
     );

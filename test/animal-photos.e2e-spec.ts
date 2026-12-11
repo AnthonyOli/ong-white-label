@@ -41,6 +41,7 @@ describe('Fotos do animal via S3 (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api');
     await app.init();
   });
 
@@ -50,7 +51,7 @@ describe('Fotos do animal via S3 (e2e)', () => {
 
   it('presign exige autenticação (401 com tenant resolvido)', async () => {
     await request(app.getHttpServer())
-      .post(`/animals/${ANIMAL_ID}/photos/presign`)
+      .post(`/api/animals/${ANIMAL_ID}/photos/presign`)
       .set('Host', 'ong1.localhost')
       .send({ contentType: 'image/jpeg' })
       .expect(401);
@@ -58,7 +59,7 @@ describe('Fotos do animal via S3 (e2e)', () => {
 
   it('remoção exige autenticação (401 com tenant resolvido)', async () => {
     await request(app.getHttpServer())
-      .delete(`/animals/${ANIMAL_ID}/photos`)
+      .delete(`/api/animals/${ANIMAL_ID}/photos`)
       .set('Host', 'ong1.localhost')
       .send({ key: 'ong1/animals/a/f.jpg' })
       .expect(401);
@@ -66,7 +67,7 @@ describe('Fotos do animal via S3 (e2e)', () => {
 
   it('presign sem subdomínio responde 404 de tenant', async () => {
     await request(app.getHttpServer())
-      .post(`/animals/${ANIMAL_ID}/photos/presign`)
+      .post(`/api/animals/${ANIMAL_ID}/photos/presign`)
       .set('Host', 'localhost')
       .send({ contentType: 'image/jpeg' })
       .expect(404)

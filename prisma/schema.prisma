@@ -30,6 +30,7 @@ model Tenant {
   sponsors         Sponsor[]
   campaigns        Campaign[]
   donations        Donation[]
+  photos           Photo[]
 
   @@map("tenant")
 }
@@ -68,7 +69,7 @@ model Animals {
   vaccinated   Boolean       @default(false)
   neutered     Boolean       @default(false)
   healthNotes  String?       @map("health_notes")
-  photos       String[]      @default([])
+  photos       Photo[]
 
   tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   fosterHome       FosterHome?       @relation(fields: [fosterHomeId], references: [id], onDelete: SetNull)
@@ -227,4 +228,37 @@ model Donation {
 enum CampaignStatus {
   ACTIVE
   FINISHED
+}
+
+// Discriminates which system entity a photo belongs to. Only ANIMAL
+// exists today; add values (e.g. TENANT, SPONSOR) when they get photos.
+enum PhotoOwnerType {
+  ANIMAL
+}
+
+// Discriminates what the photo is used for within its owner.
+enum PhotoSubtype {
+  PROFILE
+  BANNER
+  GALLERY
+}
+
+model Photo {
+  id          String         @id @default(uuid(7))
+  tenantId    String         @map("tenant_id")
+  type        PhotoOwnerType @default(ANIMAL)
+  subtype     PhotoSubtype   @default(GALLERY)
+  animalId    String?        @map("animal_id")
+  key         String         @unique
+  url         String
+  contentType String?        @map("content_type")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  tenant Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  animal Animals? @relation(fields: [animalId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, type])
+  @@index([animalId])
+  @@map("photos")
 }

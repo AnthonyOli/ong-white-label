@@ -165,6 +165,27 @@ Upload das fotos dos animais em bucket S3 via URL pré-assinada, na branch `feat
 - [x] Documentar `S3_BUCKET`/`S3_REGION` e o fluxo de upload no README.
 - [x] Validar `npm run build`, `npm run lint`, `npm test` e `npm run test:e2e` verdes.
 
+## Fotos — tabela própria
+
+Fotos em tabela `Photo` com coluna discriminadora, na branch `feat/fotos-tabela`:
+
+- [x] Criar modelo `Photo` (`id` UUID v7, `tenantId`, coluna `type` com enum `PhotoOwnerType` iniciado em `ANIMAL`, coluna `subtype` com enum `PhotoSubtype`: `PROFILE`, `BANNER`, `GALLERY` com padrão `GALLERY`, `animalId` opcional, `key` única, `url`, `contentType`) com cascade por tenant e animal; `Tenant` e `Animals` passam a expor a relação `photos`.
+- [x] Aceitar `subtype` opcional no `POST /api/animals/:id/photos/presign` (omissão vira `GALLERY`); seed marca a primeira foto do animal como `PROFILE`.
+- [x] Remover `photos` (lista de URLs) de `Animals`, do `CreateAnimalDto`/`UpdateAnimalDto` e da vitrine; `POST /animals/:id/photos/presign` cria a linha e `DELETE /animals/:id/photos` apaga no S3 e na tabela (tolera objeto já ausente no S3).
+- [x] Migrar com backfill: as URLs existentes viram linhas `ANIMAL` (chave derivada da URL) em vez de serem descartadas.
+- [x] Seed cria linhas `Photo` por animal (1–3 por animal) e conta `photos`.
+- [x] Cobrir com testes: criação da linha no presign, remoção com escopo por tenant+animal, linha removida mesmo sem objeto no S3, 404 fora do tenant e ausência de `photos` nos DTOs de animal no OpenAPI.
+- [x] Validar `npm run build`, `npm run lint`, `npm test` (104 testes) e `npm run test:e2e` (18 testes) verdes, mais seed real contra o banco local (12 animais, 25 fotos).
+
+## Prefixo /api em todas as rotas
+
+Na branch `feat/fotos-tabela`:
+
+- [x] Ligar `app.setGlobalPrefix('api')` no `main.ts` e replicar nos quatro e2e (o `main.ts` não roda nos testes).
+- [x] Manter o Swagger nos mesmos URLs finais: `setup` com `docs`/`docs/download` (o prefixo global completa para `/api/docs`, `/api/docs-json` e `/api/docs/download`); isenções do `TenantMiddleware` em `GET /api` e `POST /api/tenant`.
+- [x] Atualizar os paths dos e2e, as asserções de `doc.paths` (`/api/animals`, `/api/public/animals`) e o README.
+- [x] Validar `npm run build`, `npm run lint`, `npm test` e `npm run test:e2e` verdes.
+
 ## Fora do escopo por enquanto
 
 - [ ] Pagamento online, Pix automático e cobrança recorrente.
@@ -187,4 +208,5 @@ Upload das fotos dos animais em bucket S3 via URL pré-assinada, na branch `feat
 - 2026-12: IDs de todas as tabelas trocados para UUID v7 na branch `feat/uuidv7-ids` — `@default(uuid(7))` nos oito modelos do `schema.prisma`, sem migration SQL (geração é do cliente Prisma e as colunas são TEXT sem default; `prisma migrate diff` vazio), com geração real comprovada contra o banco local; `npm run build`, `npm run lint`, `npm test` (88 testes) e `npm run test:e2e` (11 testes) verdes.
 - 2026-12: Seeders com `@faker-js/faker` na branch `feat/seed-faker` — `prisma/seed.ts` via `tsx` (scripts `npm run seed` e `prisma db seed` ligados no `prisma7.config.ts`) populando as oito tabelas com duas ONGs de grafo completo e coerente, senha demo conhecida pelo `PasswordService` real, CPF com dígitos verificadores e reexecução idempotente por slug; executado três vezes contra o banco local com contagens estáveis e gates verdes.
 - 2026-12: Tenant resolvido apenas pelo subdomínio na branch `feat/tenant-subdominio` — removidos os fallbacks de header `x-tenant-slug`, query `?tenant=` e `DEFAULT_TENANT_SLUG` (middleware, decorator `TenantSwagger`, descrição/servidor do OpenAPI e log do seed), com correção do bug em que `req.path` stripado pelo mount wildcard do Express 5 fazia a isenção da raiz liberar todas as rotas sem tenant; prova real contra o banco local (subdomínio 200, localhost+header 404) e gates verdes (build, lint, 87 unitários, 15 e2e).
+- 2026-12: Fotos em tabela própria na branch `feat/fotos-tabela` — modelo `Photo` com coluna `type` (`ANIMAL`) e relação em tenant/animal no lugar da lista de URLs, presign cria a linha, remoção apaga no S3 e na tabela, migração com backfill das URLs existentes, seed e gates verdes (build, lint, 103 unitários, 18 e2e).
 - 2026-12: README atualizado na branch `feat/readme` a partir das seções concluídas deste arquivo — substituído o template padrão do Nest por setup completo (install, `.env`, migrate, seed), tenant apenas por subdomínio com acesso local via `/etc/hosts`/`curl --resolve`, autenticação e hash de senhas, as três frentes funcionais, Swagger/download para Postman com `SWAGGER_ENABLED`, banco com UUID v7, testes Jest/lint e variáveis de ambiente; comandos do README conferidos contra o `package.json`.

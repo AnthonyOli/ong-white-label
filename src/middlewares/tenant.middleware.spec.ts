@@ -30,11 +30,11 @@ describe('extractTenantSlug', () => {
 
 describe('isTenantExempt', () => {
   it('exempts the root route', () => {
-    expect(isTenantExempt('GET', '/')).toBe(true);
+    expect(isTenantExempt('GET', '/api')).toBe(true);
   });
 
   it('exempts tenant creation', () => {
-    expect(isTenantExempt('POST', '/tenant')).toBe(true);
+    expect(isTenantExempt('POST', '/api/tenant')).toBe(true);
   });
 
   it('exempts the Swagger UI, JSON and download routes', () => {
@@ -46,8 +46,8 @@ describe('isTenantExempt', () => {
   });
 
   it('does not exempt other routes', () => {
-    expect(isTenantExempt('GET', '/tenant')).toBe(false);
-    expect(isTenantExempt('POST', '/auth/login')).toBe(false);
+    expect(isTenantExempt('GET', '/api/tenant')).toBe(false);
+    expect(isTenantExempt('POST', '/api/auth/login')).toBe(false);
     expect(isTenantExempt('GET', '/api/documentos')).toBe(false);
   });
 });

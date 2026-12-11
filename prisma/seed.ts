@@ -9,6 +9,8 @@ import {
   AnimalStatus,
   CampaignStatus,
   Personality,
+  PhotoOwnerType,
+  PhotoSubtype,
   Role,
   Specie,
 } from '../src/generated/prisma/enums.js';
@@ -20,6 +22,7 @@ type Counts = {
   tenants: number;
   users: number;
   animals: number;
+  photos: number;
   fosterHomes: number;
   adoptionRequests: number;
   sponsors: number;
@@ -182,12 +185,31 @@ async function seedTenant(
           vaccinated: status === AnimalStatus.ADOPTED || faker.datatype.boolean(),
           neutered: faker.datatype.boolean(),
           healthNotes: faker.lorem.sentence(),
-          photos: photoUrls(),
         },
       }),
     ),
   );
   counts.animals += animals.length;
+
+  const photos = await Promise.all(
+    animals.flatMap((animal) =>
+      photoUrls().map((url, index) =>
+        prisma.photo.create({
+          data: {
+            tenantId: tenant.id,
+            type: PhotoOwnerType.ANIMAL,
+            subtype:
+              index === 0 ? PhotoSubtype.PROFILE : PhotoSubtype.GALLERY,
+            animalId: animal.id,
+            key: `seed/${tenant.slug}/animals/${animal.id}/${index}.jpg`,
+            url,
+            contentType: 'image/jpeg',
+          },
+        }),
+      ),
+    ),
+  );
+  counts.photos += photos.length;
 
   const adoptionTargets: Array<{
     animalId: string;
@@ -306,6 +328,7 @@ async function main(): Promise<void> {
       tenants: 0,
       users: 0,
       animals: 0,
+      photos: 0,
       fosterHomes: 0,
       adoptionRequests: 0,
       sponsors: 0,

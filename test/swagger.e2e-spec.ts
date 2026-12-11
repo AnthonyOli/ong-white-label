@@ -47,6 +47,7 @@ describe('Swagger/OpenAPI (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api');
     setupSwagger(app);
     await app.init();
   });
@@ -60,9 +61,9 @@ describe('Swagger/OpenAPI (e2e)', () => {
     }
   });
 
-  it('GET / continua 200', () => {
+  it('GET /api continua 200', () => {
     return request(app.getHttpServer())
-      .get('/')
+      .get('/api')
       .expect(200)
       .expect('Hello World!');
   });
@@ -81,8 +82,8 @@ describe('Swagger/OpenAPI (e2e)', () => {
       .expect(200);
     const doc = res.body as OpenApiDoc;
     expect(doc.openapi).toMatch(/^3\./);
-    expect(doc.paths?.['/animals']).toBeDefined();
-    expect(doc.paths?.['/public/animals']).toBeDefined();
+    expect(doc.paths?.['/api/animals']).toBeDefined();
+    expect(doc.paths?.['/api/public/animals']).toBeDefined();
     expect(doc.components?.securitySchemes?.['bearer']).toMatchObject({
       type: 'http',
       scheme: 'bearer',
@@ -96,7 +97,7 @@ describe('Swagger/OpenAPI (e2e)', () => {
       .expect(200);
     const doc = res.body as OpenApiDoc;
     expect(doc.info?.description).toContain('subdomínio');
-    const params = doc.paths?.['/animals']?.['get']?.parameters ?? [];
+    const params = doc.paths?.['/api/animals']?.['get']?.parameters ?? [];
     const names = params.map((param) => param.name);
     expect(names).not.toContain('x-tenant-slug');
     expect(names).not.toContain('tenant');
@@ -115,7 +116,7 @@ describe('Swagger/OpenAPI (e2e)', () => {
     const update = doc.components?.schemas?.['UpdateAnimalDto'];
     expect(update?.properties?.['description']).toBeDefined();
     expect(update?.properties?.['specie']?.enum).toContain('CAT');
-    expect(update?.properties?.['photos']).toBeDefined();
+    expect(update?.properties?.['photos']).toBeUndefined();
   });
 
   it('todos os updates herdam as properties do create', async () => {
@@ -150,9 +151,11 @@ describe('Swagger/OpenAPI (e2e)', () => {
     const doc = JSON.parse(raw) as OpenApiDoc;
     expect(doc.openapi).toMatch(/^3\./);
     // Rota protegida (com bearer) e rota pública presentes no mesmo arquivo.
-    expect(doc.paths?.['/animals']?.['post']?.security).toBeDefined();
-    expect(doc.paths?.['/public/animals']?.['get']).toBeDefined();
-    expect(doc.paths?.['/public/animals']?.['get']?.security).toBeUndefined();
+    expect(doc.paths?.['/api/animals']?.['post']?.security).toBeDefined();
+    expect(doc.paths?.['/api/public/animals']?.['get']).toBeDefined();
+    expect(
+      doc.paths?.['/api/public/animals']?.['get']?.security,
+    ).toBeUndefined();
     // Nenhum token real embutido no documento.
     expect(raw).not.toMatch(/eyJ[A-Za-z0-9_-]{10,}\./);
   });
@@ -182,6 +185,7 @@ describe('Swagger desabilitado por ambiente (e2e)', () => {
       .compile();
 
     app = moduleFixture.createNestApplication();
+    app.setGlobalPrefix('api');
     setupSwagger(app);
     await app.init();
   });
@@ -191,9 +195,9 @@ describe('Swagger desabilitado por ambiente (e2e)', () => {
     delete process.env.SWAGGER_ENABLED;
   });
 
-  it('GET / continua 200', () => {
+  it('GET /api continua 200', () => {
     return request(app.getHttpServer())
-      .get('/')
+      .get('/api')
       .expect(200)
       .expect('Hello World!');
   });
