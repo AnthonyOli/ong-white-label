@@ -102,7 +102,7 @@ export class PublicService {
         tenantId: tenant.id,
         status: AnimalStatus.AVAILABLE,
       },
-      select: publicAnimalSelect,
+      select: { ...publicAnimalSelect, healthNotes: true },
     });
     if (!animal) {
       throw new NotFoundException('Animal não encontrado');

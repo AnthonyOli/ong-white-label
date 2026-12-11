@@ -89,6 +89,9 @@ describe('PublicService', () => {
         },
       }),
     );
+    expect(prismaMock.animals.findMany.mock.calls[0][0].select).not.toHaveProperty(
+      'healthNotes',
+    );
   });
 
   it('getAnimal returns a WhatsApp link for the tenant contact', async () => {
@@ -107,6 +110,7 @@ describe('PublicService', () => {
           tenantId: 'tenant-1',
           status: AnimalStatus.AVAILABLE,
         },
+        select: expect.objectContaining({ healthNotes: true }),
       }),
     );
   });

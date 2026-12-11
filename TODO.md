@@ -55,6 +55,7 @@
 - [x] Listar publicamente só os animais disponíveis para adoção.
 - [x] Adicionar busca e filtros por espécie e personalidade.
 - [x] Criar a página pública individual do animal.
+- [x] Expor `healthNotes` na página pública individual do animal (`GET /api/public/animals/:id`).
 - [x] Exibir contato por WhatsApp na página do animal.
 - [x] Criar o formulário público de interesse em adoção.
 - [x] Criar o registro do pedido de adoção por animal e tenant.
